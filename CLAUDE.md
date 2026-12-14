@@ -1,16 +1,53 @@
-# uni-gtw — ESP32 RF Gateway
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+This repo is a fork of [alufers/uni-gtw](https://github.com/alufers/uni-gtw) (ESP32 firmware, GPL-3.0). The fork adds a **Linux port** in `linux/`: a service for Raspberry Pi (`rpi-04`) driving two CC1101 868 MHz radios over spidev + libgpiod. Radio 1 controls Mobilus COSMO roller blinds, radio 2 receives a Bresser 7-in-1 weather station. Both reach Home Assistant over MQTT. The upstream ESP32 code stays untouched so protocol fixes can be merged from `upstream/master`.
+
+## Project profile
+- Type: iot
+- Git: main-direct; default branch `main`; upstream tracked as remote `upstream` (branch `master`)
+- Commit target: main
+- SemVer contract: MQTT topics and payloads + Home Assistant entities (`unique_id`), config file format, persisted state format (channels, rolling counters)
+- Commercial: internal; n/a
+- Compliance: GDPR no; CRA no (private use, not placed on the market); GPL-3.0 applies to the fork
+- Docs language: English
+
+## Commands
+
+| What | Command | Status |
+|---|---|---|
+| Test all (protocol core, host) | `make -C components/cosmo/test run` | verified 2026-12-14 (fetches Unity v2.6.0 on first build) |
+| Test one | none: `test_cosmo.c` `main()` runs every `RUN_TEST`; comment out the others to isolate one | verified 2026-12-14 |
+| Lint (Linux port, C) | `clang-format --dry-run -Werror linux/**/*.c linux/**/*.h` (style in `linux/.clang-format`) | runs in CI; clang-format not installed locally |
+| Build / run Linux port | TBD: `linux/` CMake project does not exist yet | |
+| Deploy | Docker on `rpi-04` (devices `/dev/spidev0.*`, `/dev/gpiochip*`), see ISSUE-0003 | TBD |
+| Upstream ESP32 firmware | see "Upstream ESP32 firmware" below (`idf.py`, not installed here) | unverified |
+
+## Architecture (Linux port, planned)
+
+- `components/cosmo/`: COSMO protocol + KeeLoq, already host-portable via `HOST_TEST`. Shared with upstream; change only by merging upstream or with an upstreamable patch.
+- `linux/`: the port. One radio implementation of `main/radio_ops.h` over spidev + libgpiod (GDO0 edge events), a thread/epoll loop replacing the FreeRTOS queue/task in `main/radio.c`, channel store with persisted rolling counters, MQTT bridge (libmosquitto) with HA discovery, Bresser 7-in-1 decoder on the second radio.
+- Not ported: Wi-Fi manager, web UI/server, OTA, Prometheus, status LED, SX1262.
+- Radio facts (from `main/cc1101.c`, `docs/docs/internals/the_cosmo_protocol.md`): 2-FSK ~2.4 kBaud, deviation ~50 kHz, sync 0x2DD4, 9-byte fixed packets without CRC, TX repeats every 400 ms. Nothing needs sub-millisecond timing.
+
+Project docs: [docs/README.md](docs/README.md) (index). The Docusaurus site under `docs/` (content in `docs/docs/`) is upstream's user documentation for the ESP32 firmware.
+
+---
+
+## Upstream ESP32 firmware: uni-gtw — ESP32 RF Gateway
 
 ESP32-based RF gateway for controlling Cosmo blinds over the air.
 Serves a Preact SPA over HTTP with a WebSocket console and channel controls.
 
-## Toolchain
+### Toolchain
 
 - **IDF path**: `/opt/esp-idf` (v6.0.0)
 - **Target**: ESP32
 - **Flash tool**: `idf.py -p /dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0 flash monitor`
 - **Frontend**: pnpm + Vite + Preact (TypeScript)
 
-## Build
+### Build
 
 ```bash
 # First time / after frontend changes
@@ -23,7 +60,7 @@ idf.py build
 idf.py -p /dev/serial/... flash monitor
 ```
 
-## Frontend checks
+### Frontend checks
 
 Run all three checks (TypeScript, lint, format) in one command:
 
@@ -43,7 +80,7 @@ Individual scripts:
 
 All three checks also run as steps inside the `typecheck` CI job on every push/PR.
 
-## Project layout
+### Project layout
 
 ```
 uni-gtw/
@@ -81,33 +118,33 @@ uni-gtw/
             └── useWebsocket.tsx # useWebsocket / useJsonWebsocket hooks
 ```
 
-## Key design decisions
+### Key design decisions
 
-### Include path — cosmo header
+#### Include path — cosmo header
 `components/cosmo/include/cosmo/cosmo.h` (subdirectory) prevents shadowing by
 `main/cosmo.h`. Always `#include "cosmo/cosmo.h"`, never `#include "cosmo.h"`.
 
-### KeeLoq byte order
+#### KeeLoq byte order
 The encrypted block is **little-endian**: `data[0]` is the LSB of the 32-bit word.
 Both `cosmo_decode` and `cosmo_encode` assemble/disassemble bytes accordingly.
 
-### WebSocket async sends
+#### WebSocket async sends
 All WS frame sends go through `httpd_queue_work` to avoid stack overflows from
 non-httpd tasks. Pattern: allocate `ws_send_work_t` (flexible array JSON payload),
 queue, free in the work function.
 
-### Radio task
+#### Radio task
 Single `QueueHandle_t` carries tagged `radio_evt_t` structs for both ISR→task
 (RADIO_EVT_RX on GDO0 falling edge) and task→task (RADIO_EVT_TX from
 `radio_request_tx`). CC1101 is put idle during TX; GDO0 ISR is suppressed
 implicitly (queue simply won't fill during TX window).
 
-### CC1101 APPEND_STATUS
+#### CC1101 APPEND_STATUS
 PKTCTRL1 default appends 2 status bytes after each received packet.
 `COSMO_STATUS_BYTES = 2`. RSSI is `buf[COSMO_RAW_PACKET_LEN]`:
 `rssi_dbm = (raw >= 128) ? (raw-256)/2 - 74 : raw/2 - 74`.
 
-### Channel system
+#### Channel system
 - `cosmo_channel_t`: name, proto, serial (unique key), counter, state
 - Serial generated with `esp_random()`, guaranteed unique among existing channels
 - State updated optimistically on TX (UP→open, DOWN→closed, STOP→no change)
@@ -115,11 +152,11 @@ PKTCTRL1 default appends 2 status bytes after each received packet.
 - All updates broadcast as `{"cmd":"channel_update","payload":{...}}`
 - New WS clients receive `{"cmd":"channels","payload":[...]}` + console history
 
-### Filesystem
+#### Filesystem
 LittleFS mounted at `/littlefs` on the `littlefs` partition (see `partitions.csv`).
 Initialised in `app_main` before WiFi. Reserved for future channel persistence.
 
-### WebSocket message protocol
+#### WebSocket message protocol
 
 **Server → client:**
 | `cmd` | payload | trigger |
@@ -134,27 +171,27 @@ Initialised in `app_main` before WiFi. Reserved for future channel persistence.
 | `create_channel` | `name`, `proto` ("1way"\|"2way") | creates channel, random serial |
 | `channel_cmd` | `serial`, `cmd_name` ("UP"\|"DOWN"\|"STOP") | TX with repeat=3, counter++ |
 
-## i18n (Paraglide JS)
+### i18n (Paraglide JS)
 
 The frontend uses [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) for compile-time i18n. Supported locales: `en` (source) and `pl`.
 
-### File locations
+#### File locations
 - `main/web/messages/en.json` — English source strings (all keys defined here)
 - `main/web/messages/pl.json` — Polish translations (must have all keys from `en.json`)
 - `main/web/project.inlang/settings.json` — Inlang project config
 - `main/web/src/paraglide/` — **generated** at build time by the Vite plugin; not committed
 
-### How it works
+#### How it works
 - The Vite plugin (`paraglideVitePlugin`) generates `src/paraglide/messages.js` and `src/paraglide/runtime.js` on every `vite dev` / `vite build`.
 - `AuthGuard.tsx` calls `setLocale(lang)` once before rendering, using the `language` field from `/api/info`. No runtime locale switching.
 - All components import `{ m } from "../paraglide/messages.js"` and call `m.key_name()` at render time (never at module level — the locale might not be set yet).
 
-### Adding a new string
+#### Adding a new string
 1. Add the key to `messages/en.json` with the English text.
 2. Add the same key to `messages/pl.json` with the Polish translation.
 3. Use `m.key_name()` in the component.
 
-### Strings with markup tags (`{#strong}`, `{#code}`, etc.)
+#### Strings with markup tags (`{#strong}`, `{#code}`, etc.)
 Use `ParaglideMessage` from `@inlang/paraglide-js-react`:
 ```tsx
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
@@ -166,14 +203,14 @@ import { ParaglideMessage } from "@inlang/paraglide-js-react";
 />
 ```
 
-### Strings with parameters (`{paramName}`)
+#### Strings with parameters (`{paramName}`)
 Pass as named inputs to the message function:
 ```tsx
 m.form_edit_channel({ name: channel.name })
 m.time_seconds_ago({ n: seconds })
 ```
 
-### Module-level string constants
+#### Module-level string constants
 Never put `m.xxx()` calls at module level — they run before `setLocale()`. Use functions instead:
 ```ts
 // Wrong — evaluates before locale is set
@@ -183,7 +220,7 @@ const LABELS = { up: m.btn_up() };
 const getLabels = () => ({ up: m.btn_up() });
 ```
 
-## Running cosmo unit tests
+### Running cosmo unit tests
 
 ```bash
 cd components/cosmo/test

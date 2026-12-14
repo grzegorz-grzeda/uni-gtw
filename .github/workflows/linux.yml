@@ -1,0 +1,72 @@
+# CI for the Linux port and the shared protocol core.
+# Upstream's ESP32 pipeline stays in build.yml, unchanged.
+name: linux
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: clang-format (linux/)
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format
+          files=$(find linux -name '*.[ch]' -not -path 'linux/build/*')
+          if [ -z "$files" ]; then echo "no C sources in linux/ yet"; exit 0; fi
+          clang-format --style=file:linux/.clang-format --dry-run -Werror $files
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Protocol core host tests (Unity)
+        run: |
+          cmake -S components/cosmo/test -B components/cosmo/test/build
+          cmake --build components/cosmo/test/build
+          ctest --test-dir components/cosmo/test/build --output-on-failure
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build Linux port
+        if: hashFiles('linux/CMakeLists.txt') != ''
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libgpiod-dev libmosquitto-dev
+          cmake -S linux -B linux/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build linux/build
+          ctest --test-dir linux/build --output-on-failure
+      # Cross build for rpi-04 (linux/arm64) via Docker buildx: ISSUE-0003.
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Placeholder
+        run: echo "Dependency audit of the port and its image is ISSUE-0001 (no third-party deps vendored yet)."
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # sbom:     ISSUE-0001  SBOM (CycloneDX) for the port and its container image
+  # sign:     ISSUE-0005  sign release image and artifacts on v* tags
+  # deploy:   ISSUE-0003  publish arm64 image; rpi-04 pulls a pinned tag
