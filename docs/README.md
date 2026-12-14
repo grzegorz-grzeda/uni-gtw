@@ -49,7 +49,7 @@ Project documentation for the Linux port fork. The Docusaurus site for upstream'
 | &nbsp;&nbsp;↳ [ISSUE-0004](issues/0004-least-privilege-container.md) | Least-privilege container | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0005](issues/0005-signed-release-image-and-artifacts.md) | Signed release image and artifacts | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0006](issues/0006-durable-state-channels-and-rolling-counters.md) | Durable state: channels and rolling counters | in-progress |
-| &nbsp;&nbsp;↳ [ISSUE-0007](issues/0007-github-fork-and-repository-settings.md) | GitHub fork and repository settings | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0007](issues/done-0007-github-fork-and-repository-settings.md) | GitHub fork and repository settings | done |
 | [SPEC-0002](specs/0002-gateway-core-and-bresser.md) | Gateway service core and Bresser weather station (v0.1.0) | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0008](issues/done-0008-linux-build-skeleton-with-config-loading.md) | Linux build skeleton with config loading | done |
 | &nbsp;&nbsp;↳ [ISSUE-0009](issues/0009-cc1101-driver-over-spidev-and-libgpiod.md) | CC1101 driver over spidev and libgpiod | in-progress |
