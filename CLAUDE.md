@@ -17,17 +17,19 @@ This repo is a fork of [alufers/uni-gtw](https://github.com/alufers/uni-gtw) (ES
 
 | What | Command | Status |
 |---|---|---|
+| Build + test port (canonical, any host with Docker) | `docker build -f linux/Dockerfile --target test .` (unit tests, then again under ASan/UBSan) | verified 2026-12-14 |
+| Build + test port (native, Debian trixie with `libgpiod-dev libmosquitto-dev libcjson-dev`) | `cmake -S linux -B linux/build && cmake --build linux/build && ctest --test-dir linux/build --output-on-failure` | verified 2026-12-14 in a trixie container |
+| Test one (port) | `ctest --test-dir linux/build -R channel --output-on-failure` (names: config bresser cc1101 channel txq state mqtt_msgs ctl_cmd) | verified 2026-12-14 |
 | Test all (protocol core, host) | `make -C components/cosmo/test run` | verified 2026-12-14 (fetches Unity v2.6.0 on first build) |
-| Test one | none: `test_cosmo.c` `main()` runs every `RUN_TEST`; comment out the others to isolate one | verified 2026-12-14 |
-| Lint (Linux port, C) | `clang-format --dry-run -Werror linux/**/*.c linux/**/*.h` (style in `linux/.clang-format`) | runs in CI; clang-format not installed locally |
-| Build / run Linux port | TBD: `linux/` CMake project does not exist yet | |
-| Deploy | Docker on `rpi-04` (devices `/dev/spidev0.*`, `/dev/gpiochip*`), see ISSUE-0003 | TBD |
+| Lint (port, C) | `find linux/src linux/test linux/compat -name '*.[ch]' \| xargs clang-format --style=file:linux/.clang-format --dry-run -Werror` (clang-format 19 = trixie; CI runs it in a trixie container) | verified 2026-12-14 |
+| Runtime image | `docker build -f linux/Dockerfile -t unigtw:dev .` then `docker run --rm unigtw:dev --help` | verified 2026-12-14 |
+| Run on rpi-04 | `linux/deploy/compose.yaml` (+ `.env`, `config.toml`, `mqtt_password`); see `agent/development` | needs hardware |
 | Upstream ESP32 firmware | see "Upstream ESP32 firmware" below (`idf.py`, not installed here) | unverified |
 
-## Architecture (Linux port, planned)
+## Architecture (Linux port)
 
 - `components/cosmo/`: COSMO protocol + KeeLoq, already host-portable via `HOST_TEST`. Shared with upstream; change only by merging upstream or with an upstreamable patch.
-- `linux/`: the port. One radio implementation of `main/radio_ops.h` over spidev + libgpiod (GDO0 edge events), a thread/epoll loop replacing the FreeRTOS queue/task in `main/radio.c`, channel store with persisted rolling counters, MQTT bridge (libmosquitto) with HA discovery, Bresser 7-in-1 decoder on the second radio.
+- `linux/`: the port. `unigtw_core` (pure, unit-tested: config, cc1101 driver over the `cc1101_bus_t` seam, bresser, channel, txq, state, mqtt_msgs, ctl_cmd) + the `unigtw` binary (gateway epoll loop, spidev/libgpiod in `hw_linux.c`, libmosquitto client, CLI). `cosmo.c` builds unchanged against `linux/compat/` ESP shims. Upstream `main/radio_ops.h` is ESP-bound and not used (ADR-0001 amendment).
 - Not ported: Wi-Fi manager, web UI/server, OTA, Prometheus, status LED, SX1262.
 - Radio facts (from `main/cc1101.c`, `docs/docs/internals/the_cosmo_protocol.md`): 2-FSK ~2.4 kBaud, deviation ~50 kHz, sync 0x2DD4, 9-byte fixed packets without CRC, TX repeats every 400 ms. Nothing needs sub-millisecond timing.
 

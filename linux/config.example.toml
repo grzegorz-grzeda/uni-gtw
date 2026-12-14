@@ -1,0 +1,51 @@
+# unigtw configuration (format v1). Read-only for the gateway; runtime state
+# (rolling counters, last positions) lives in state_file.
+version = 1
+state_file = "/var/lib/unigtw/state.json"
+control_socket = "/run/unigtw/ctl.sock"
+log_level = "info"            # debug | info | warn | error
+
+[mqtt]
+host = "rpi-01.lan"
+port = 1883
+user = "unigtw"
+password_file = "/run/secrets/unigtw_mqtt_password"   # never put the password here
+# client_id = "unigtw"
+# topic_prefix = "unigtw"
+# discovery_prefix = "homeassistant"
+
+# rpi-04: CC1101 #1 on SPI0 CE0, GDO0 -> GPIO25 (Mobilus COSMO)
+[[radio]]
+name = "cosmo"
+profile = "cosmo"
+spi_device = "/dev/spidev0.0"
+gpiochip = "/dev/gpiochip0"
+gdo0_line = 25
+# freq_offset_khz = 0.0       # tune if packets arrive with a large freq_off
+
+# rpi-04: CC1101 #2 on SPI0 CE1, GDO0 -> GPIO24 (Bresser 7-in-1)
+[[radio]]
+name = "bresser"
+profile = "bresser"
+spi_device = "/dev/spidev0.1"
+gpiochip = "/dev/gpiochip0"
+gdo0_line = 24
+
+[bresser]
+# Sensor IDs to publish. Unknown IDs are logged once an hour so you can find
+# yours: run `unigtw sniff bresser` and copy the id.
+ids = [0x1234]
+expire_after_s = 300
+
+[cosmo]
+position_query_interval_s = 60   # 0 disables polling of 2WAY motors
+
+# One entry per blind. Get a serial with `unigtw new-serial`, then pair it:
+# see docs/topics/pairing (STOP+UP on the original remote, then `unigtw pair`).
+[[channel]]
+name = "Living room"
+serial = 0x0012A0E0
+proto = "2way"                 # 2way | 1way
+device_class = "shutter"
+# external_remotes = [0x00ABC020]   # original remotes, to track their presses
+# feedback_timeout_s = 120

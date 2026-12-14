@@ -8,7 +8,14 @@ Upstream ESP32 firmware releases (bare `X.Y.Z` tags, by alufers) are summarised 
 
 ### Added
 
-- Fork bootstrap: project profile, docs index, CI for the protocol core and the port (`linux.yml`), Dependabot for GitHub Actions, security policy.
+- Fork bootstrap: project profile, docs index, CI for the protocol core and the port (`linux.yml`), Dependabot for GitHub Actions and Docker, security policy.
+- Linux port `unigtw` (`linux/`): single-thread epoll service driving two CC1101 radios over spidev + libgpiod v2.
+- Config format v1 (TOML, read-only); MQTT password read from a separate file; `linux/config.example.toml`.
+- Bresser 7-in-1 decoder (from rtl_433) with sensor ID filter; HA device discovery for weather sensors with `expire_after`.
+- Mobilus COSMO / COSMO 2WAY: receive, transmit with 3 repeats, feedback and position, periodic position poll, external remote tracking, optimistic state timeout; HA cover, obstruction and RSSI entities with `unique_id` from the serial.
+- State format v1 (JSON): rolling counters persisted atomically before every TX, `.bak` fallback, `state-restore` with counter jump.
+- CLI: `run`, `check-config`, `probe`, `sniff`, `status`, `send`, `pair`, `new-serial`, `state-restore`; control socket to the running service.
+- Docker image (debian:trixie-slim, non-root), compose file for rpi-04 with least privilege; CI builds arm64 natively, SBOM (CycloneDX), Grype scan, keyless cosign signing on `v*` tags.
 
 ---
 

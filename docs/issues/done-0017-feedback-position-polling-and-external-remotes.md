@@ -2,7 +2,7 @@
 id: ISSUE-0017
 type: issue
 title: Feedback, position polling and external remotes
-status: ready
+status: done
 spec: SPEC-0003
 group: cosmo
 labels: [cosmo]
@@ -19,10 +19,10 @@ Apply motor feedback and external remote packets to channel state, poll position
 
 ## Acceptance criteria
 
-- [ ] Feedback packets update state, position and obstruction; external remote UP/DOWN/STOP set optimistic state.
-- [ ] Position poll every `position_query_interval_s` (default 60), one channel per 10 s tick, held off 45 s after a command.
-- [ ] Unconfirmed optimistic state times out after `feedback_timeout_s` (default 120).
-- [ ] All behaviours covered by host tests with a fake clock.
+- [x] Feedback packets update state, position and obstruction; external remote UP/DOWN/STOP set optimistic state.
+- [x] Position poll every `position_query_interval_s` (default 60), one channel per 10 s tick, held off 45 s after a command.
+- [x] Unconfirmed optimistic state times out after `feedback_timeout_s` (default 120).
+- [x] All behaviours covered by host tests with a fake clock.
 
 ## Test plan
 
@@ -35,3 +35,7 @@ Keep upstream's mapping of partial/comfort/obstruction to HA states.
 ## Out of scope
 
 Tilt.
+
+## Implementation notes (2026-12-14)
+
+Covered by `test_channel` with a fake clock.

@@ -12,24 +12,28 @@ source: grill 2026-12-14 Q1-Q24
 
 # Linux port architecture
 
-The Gateway service is one single-threaded C process on rpi-04 that drives two CC1101 radios and bridges them to Home Assistant over MQTT. It reuses upstream's protocol core and radio interface and adapts the rest (ADR-0001).
+The Gateway service is one single-threaded C process on rpi-04 that drives two CC1101 radios and bridges them to Home Assistant over MQTT. It reuses upstream's protocol core and adapts the rest (ADR-0001; upstream's `radio_ops.h` is ESP-bound, so the port has its own `cc1101_bus_t` seam).
 
 ## Components
 
 ```
 linux/
-  src/main.c          CLI: run | sniff | pair | send | probe
-  src/loop.c          epoll loop: gpiod edge fds, mosquitto socket, timerfds
-  src/cc1101_linux.c  radio_ops_t over spidev + libgpiod (one instance per radio)
-  src/profile_*.c     register profiles: cosmo (upstream registers + freq_offset), bresser
+  src/main.c          CLI: run | check-config | probe | sniff | status | send | pair | new-serial | state-restore
+  src/gateway.c       epoll loop: signalfd, gpiod edge fds, mosquitto socket, control socket; 1 s tick
+  src/radio.c         one CC1101: spidev + GDO0 edge request + driver
+  src/hw_linux.c      spidev bus (SPI mode 0) and libgpiod v2 falling-edge requests
+  src/cc1101.c        driver over cc1101_bus_t; register profiles cosmo (upstream) and bresser
   src/bresser.c       7-in-1 decoder (from rtl_433, GPL-2.0+)
-  src/channel.c       COSMO channels, TX repeats, feedback, timeouts (adapted from upstream)
-  src/state.c         state file: atomic write before TX
+  src/channel.c       COSMO channel state machine, feedback, timeouts, position poll (adapted)
+  src/txq.c           TX scheduler: 1 + 3 repeats, 400 ms, cancel on newer command (adapted)
+  src/state.c         state file: atomic write before TX, .bak fallback, restore with counter jump
   src/config.c        TOML config (tomlc17, read-only)
-  src/mqtt.c          libmosquitto bridge, HA discovery
+  src/mqtt_msgs.c     topics, payloads, HA discovery (pure)
+  src/mqtt_client.c   libmosquitto driven from the loop (no threads)
+  src/ctl.c, ctl_cmd.c  Unix control socket used by status/send/pair
+  compat/             esp_err.h, esp_log.h so cosmo.c builds unchanged
   third_party/tomlc17/
 components/cosmo/     shared with upstream (encode/decode, KeeLoq)
-main/radio_ops.h      shared radio interface
 ```
 
 Adapted files carry a header naming the upstream file and commit they came from (grill Q23).
@@ -37,8 +41,9 @@ Adapted files carry a header naming the upstream file and commit they came from 
 ## Data flow
 
 - RX: CC1101 asserts GDO0 → libgpiod edge event on the request fd → loop reads the FIFO over spidev → Bresser decoder or `cosmo_decode` → channel/sensor update → MQTT publish.
-- TX (COSMO): MQTT command or CLI → channel bumps the counter → state file written atomically (fsync, rename) → packet sent, then 3 repeats on a 400 ms timerfd; a new command for the same channel cancels the repeats.
-- Timers: position poll, feedback timeout, MQTT keepalive.
+- TX (COSMO): MQTT command or CLI → channel bumps the counter → state file written atomically (fsync, rename) → packet queued in `txq`, sent now and 3 more times 400 ms apart (the loop's epoll timeout is the next due time, so no separate timerfd); a new command for the same channel cancels the repeats.
+- Timers: one 1 s tick (MQTT keepalive, republish after HA birth, stats every 60 s); every 10 s one feedback timeout and one position query.
+- Control socket (`control_socket`, mode 0600): `status`, `send`, `pair` from the CLI reach the running daemon, which alone owns the radios.
 
 ## Concurrency
 

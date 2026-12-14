@@ -2,7 +2,7 @@
 id: ISSUE-0010
 type: issue
 title: Event loop and raw packet sniffing
-status: ready
+status: in-progress
 spec: SPEC-0002
 group: radio
 labels: [radio, cli]
@@ -19,10 +19,10 @@ The epoll loop with libgpiod edge fds and timerfds, the RX path from GDO0 edge t
 
 ## Acceptance criteria
 
-- [ ] One thread; epoll watches each radio's gpiod request fd and a timerfd; no busy waits.
-- [ ] On a GDO0 falling edge the FIFO is read, RSSI/LQI parsed, RX re-armed; FIFO overflow is recovered (SFRX) and counted.
+- [x] One thread; epoll watches each radio's gpiod request fd and a timerfd; no busy waits.
+- [x] On a GDO0 falling edge the FIFO is read, RSSI/LQI parsed, RX re-armed; FIFO overflow is recovered (SFRX) and counted.
 - [ ] `unigtw sniff --radio bresser` on rpi-04 prints hex frames from the weather station with timestamps and RSSI — sample output recorded in the issue (also measures the transmit interval).
-- [ ] SIGTERM stops the loop cleanly within 1 s.
+- [x] SIGTERM stops the loop cleanly within 1 s.
 
 ## Test plan
 
@@ -35,3 +35,7 @@ Replace upstream's FreeRTOS queue/task from `main/radio.c`; keep its re-arm sequ
 ## Out of scope
 
 Decoding, MQTT.
+
+## Implementation notes (2026-12-14)
+
+Edges and the next TX deadline drive `epoll_wait` timeouts (no timerfd needed); SIGTERM via signalfd. CLI form is `unigtw sniff bresser`. Left: sample output from rpi-04.

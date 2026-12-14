@@ -2,7 +2,7 @@
 id: SPEC-0001
 type: spec
 title: Production readiness baseline
-status: ready
+status: in-progress
 group: readiness
 labels: [ci, security, deployment]
 related: [topic/product, agent/development]

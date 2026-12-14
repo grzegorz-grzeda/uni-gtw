@@ -2,7 +2,7 @@
 id: ISSUE-0014
 type: issue
 title: COSMO receive and sniff
-status: ready
+status: in-progress
 spec: SPEC-0003
 group: cosmo
 labels: [radio, cosmo]
@@ -19,7 +19,7 @@ Run the COSMO profile on radio 1 and decode frames with `components/cosmo`, so `
 
 ## Acceptance criteria
 
-- [ ] `sniff --radio cosmo` prints decoded 1-way and 2WAY frames (serial hex, command name, counter, payload) and raw hex for undecodable ones.
+- [x] `sniff --radio cosmo` prints decoded 1-way and 2WAY frames (serial hex, command name, counter, payload) and raw hex for undecodable ones.
 - [ ] Owner's wall remote serial captured and recorded (not committed if considered sensitive: keep in config only).
 - [ ] Captured frames saved as test fixtures; host tests decode them.
 
@@ -34,3 +34,7 @@ Host tests with fixtures; manual sniff on rpi-04.
 ## Out of scope
 
 TX.
+
+## Implementation notes (2026-12-14)
+
+Left: owner's remote serial and captured fixtures from rpi-04.

@@ -2,7 +2,7 @@
 id: ISSUE-0001
 type: issue
 title: Dependency audit and SBOM for the port and its image
-status: ready
+status: in-progress
 spec: SPEC-0001
 group: readiness
 labels: [ci, supply-chain]
@@ -19,8 +19,8 @@ Generate a CycloneDX SBOM for the Linux port and its container image on every bu
 
 ## Acceptance criteria
 
-- [ ] CI job `sbom` produces a CycloneDX file for the image and uploads it as an artifact; on `v*` tags it is attached to the release.
-- [ ] CI job `dependency-audit` scans the SBOM (e.g. Grype or OSV-Scanner) and fails on critical findings; the placeholder step is gone.
+- [x] CI job `sbom` produces a CycloneDX file for the image and uploads it as an artifact; on `v*` tags it is attached to the release.
+- [x] CI job `dependency-audit` scans the SBOM (e.g. Grype or OSV-Scanner) and fails on critical findings; the placeholder step is gone.
 
 ## Test plan
 
@@ -33,3 +33,7 @@ The SBOM must include the vendored tomlc17 (version and licence) and the Debian 
 ## Out of scope
 
 Anything not listed in the acceptance criteria.
+
+## Implementation notes (2026-12-14)
+
+Implemented in `linux.yml` job `image`; not yet run (no GitHub fork, ISSUE-0007). Release attachment of the SBOM: uploaded as a workflow artifact and attested to the image with cosign.

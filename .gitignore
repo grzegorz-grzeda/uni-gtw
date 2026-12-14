@@ -70,3 +70,9 @@ main/web/node_modules
 __cmake_systeminformation
 
 .vscode
+
+# Linux port: real deployment files never go to git
+linux/deploy/.env
+linux/deploy/config.toml
+linux/deploy/mqtt_password
+linux/build*/

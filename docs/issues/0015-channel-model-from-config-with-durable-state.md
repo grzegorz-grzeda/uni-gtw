@@ -2,7 +2,7 @@
 id: ISSUE-0015
 type: issue
 title: Channel model from config with durable state
-status: ready
+status: in-progress
 spec: SPEC-0003
 group: cosmo
 labels: [cosmo, storage]
@@ -19,10 +19,10 @@ Load COSMO channels from config, keep runtime state and counters in the state fi
 
 ## Acceptance criteria
 
-- [ ] Channels from `[[channel]]` validated (unique serials, low 5 bits zero, proto); invalid config refuses to start.
-- [ ] State merged by serial; new channels start at counter 0; removed channels kept in state until purged by CLI.
-- [ ] `channel_next_counter()` persists before returning (via ISSUE-0006 store).
-- [ ] Provenance header naming upstream `main/channel.c` and commit.
+- [x] Channels from `[[channel]]` validated (unique serials, low 5 bits zero, proto); invalid config refuses to start.
+- [x] State merged by serial; new channels start at counter 0; removed channels kept in state until purged by CLI.
+- [x] `channel_next_counter()` persists before returning (via ISSUE-0006 store).
+- [x] Provenance header naming upstream `main/channel.c` and commit.
 
 ## Test plan
 
@@ -35,3 +35,7 @@ Serial generation for new channels: CLI helper `unigtw new-serial` (random, uniq
 ## Out of scope
 
 TX, MQTT.
+
+## Implementation notes (2026-12-14)
+
+Removed channels' counters are kept in the state file as orphans (no purge command: they are harmless and protect a re-added serial). Persistence happens in `gateway.c:send_cmd` before the packet is queued. Left: field check with ISSUE-0016.

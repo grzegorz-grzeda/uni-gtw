@@ -2,7 +2,7 @@
 id: SPEC-0003
 type: spec
 title: COSMO roller blinds control (v0.2.0)
-status: ready
+status: in-progress
 group: cosmo
 labels: [linux-port]
 related: [arch/linux-port, domain/cosmo-radio, ADR-0001, ADR-0002, ADR-0003, SPEC-0002]

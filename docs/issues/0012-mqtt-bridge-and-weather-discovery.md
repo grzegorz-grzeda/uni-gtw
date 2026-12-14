@@ -2,7 +2,7 @@
 id: ISSUE-0012
 type: issue
 title: MQTT bridge and Home Assistant discovery for weather
-status: ready
+status: in-progress
 spec: SPEC-0002
 group: mqtt
 labels: [mqtt, home-assistant]
@@ -19,11 +19,11 @@ libmosquitto integrated in the epoll loop: availability with LWT, HA device disc
 
 ## Acceptance criteria
 
-- [ ] Connects with user/password from config (password file), reconnects with backoff; `unigtw/availability` online/offline with LWT, retained.
-- [ ] Discovery `homeassistant/device/unigtw_bresser_<id>/config` with sensors: temperature, humidity, wind_speed (avg, gust), wind_direction, precipitation, illuminance, UV index, battery; `unique_id` `unigtw_bresser_<id>_<field>`; `expire_after` from config (default 300 s).
-- [ ] Diagnostic entities: RSSI, last packet age, radio error count, version.
-- [ ] On `homeassistant/status` = `online`, discovery then state are republished.
-- [ ] Builders for topics and payloads are unit-tested (JSON compared field by field).
+- [x] Connects with user/password from config (password file), reconnects with backoff; `unigtw/availability` online/offline with LWT, retained.
+- [x] Discovery `homeassistant/device/unigtw_bresser_<id>/config` with sensors: temperature, humidity, wind_speed (avg, gust), wind_direction, precipitation, illuminance, UV index, battery; `unique_id` `unigtw_bresser_<id>_<field>`; `expire_after` from config (default 300 s).
+- [x] Diagnostic entities: RSSI, last packet age, radio error count, version.
+- [x] On `homeassistant/status` = `online`, discovery then state are republished.
+- [x] Builders for topics and payloads are unit-tested (JSON compared field by field).
 
 ## Test plan
 
@@ -36,3 +36,7 @@ Use `mosquitto_socket()` and `mosquitto_loop_read/write/misc` from the loop; `mo
 ## Out of scope
 
 Cover entities (SPEC-0003).
+
+## Implementation notes (2026-12-14)
+
+Left: check entities in Home Assistant (ISSUE-0013).

@@ -2,7 +2,7 @@
 id: ISSUE-0006
 type: issue
 title: Durable state: channels and rolling counters
-status: ready
+status: in-progress
 spec: SPEC-0001
 group: readiness
 labels: [reliability, storage]
@@ -19,8 +19,8 @@ Persist channels and rolling counters so a restart, power loss or redeploy never
 
 ## Acceptance criteria
 
-- [ ] State (JSON, cJSON) writes are atomic (write temp, fsync, rename) and happen before each TX (grill Q5).
-- [ ] On load, a corrupt file is detected and the last good copy is used.
+- [x] State (JSON, cJSON) writes are atomic (write temp, fsync, rename) and happen before each TX (grill Q5).
+- [x] On load, a corrupt file is detected and the last good copy is used.
 - [ ] State is in a volume and included in a backup to pc-01, with the restore procedure documented.
 
 ## Test plan
@@ -34,3 +34,7 @@ Storage format is part of the SemVer contract. Counter jump +N happens only when
 ## Out of scope
 
 Anything not listed in the acceptance criteria.
+
+## Implementation notes (2026-12-14)
+
+Left: backup of the `unigtw-state` volume to pc-01 (home-network backup job). Restore procedure documented in `agent/development`.

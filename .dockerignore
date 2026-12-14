@@ -1,0 +1,6 @@
+*
+!components/cosmo
+!linux
+!LICENSE
+components/cosmo/test/build
+linux/build*

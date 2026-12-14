@@ -2,7 +2,7 @@
 id: ISSUE-0002
 type: issue
 title: MQTT credentials and config outside the repo and image
-status: ready
+status: in-progress
 spec: SPEC-0001
 group: readiness
 labels: [security, config]
@@ -19,8 +19,8 @@ The Gateway service reads its config (MQTT host, user, password, radio pins) fro
 
 ## Acceptance criteria
 
-- [ ] Config file path is set by env var or flag; the MQTT password is read from a separate file whose path is in the TOML config; `linux/config.example.toml` holds placeholders only.
-- [ ] Real config is git-ignored; the image contains no config.
+- [x] Config file path is set by env var or flag; the MQTT password is read from a separate file whose path is in the TOML config; `linux/config.example.toml` holds placeholders only.
+- [x] Real config is git-ignored; the image contains no config.
 - [ ] gitleaks CI job passes on the full history.
 
 ## Test plan
@@ -34,3 +34,7 @@ Config is TOML v1 (ADR-0003), part of the SemVer contract. The parser itself lan
 ## Out of scope
 
 Anything not listed in the acceptance criteria.
+
+## Implementation notes (2026-12-14)
+
+gitleaks job unchanged; first run needs the fork (ISSUE-0007).

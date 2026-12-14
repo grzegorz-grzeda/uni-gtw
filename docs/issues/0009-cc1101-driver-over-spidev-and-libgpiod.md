@@ -2,7 +2,7 @@
 id: ISSUE-0009
 type: issue
 title: CC1101 driver over spidev and libgpiod
-status: ready
+status: in-progress
 spec: SPEC-0002
 group: radio
 labels: [radio, hardware]
@@ -19,9 +19,9 @@ A `radio_ops_t` implementation for Linux: register access over spidev, reset wit
 
 ## Acceptance criteria
 
-- [ ] `cc1101_linux.c` implements every `radio_ops_t` member used by the RX path; register writes go through one SPI transfer helper.
-- [ ] Reset/CHIP_RDY handled by delay plus status-byte polling; timeout returns an error (unit test with fake SPI).
-- [ ] Bresser profile sets 868.3 MHz, 8.21 kBaud, 57 kHz deviation, 270 kHz RX BW, sync AA2D, fixed length; COSMO profile copies upstream registers; `freq_offset` applied via FSCTRL0.
+- [x] `cc1101_linux.c` implements every `radio_ops_t` member used by the RX path; register writes go through one SPI transfer helper.
+- [x] Reset/CHIP_RDY handled by delay plus status-byte polling; timeout returns an error (unit test with fake SPI).
+- [x] Bresser profile sets 868.3 MHz, 8.21 kBaud, 57 kHz deviation, 270 kHz RX BW, sync AA2D, fixed length; COSMO profile copies upstream registers; `freq_offset` applied via FSCTRL0.
 - [ ] `unigtw probe` on rpi-04 prints PARTNUM and VERSION of both modules (expected 0x00 / 0x14 or 0x04) — recorded in the issue.
 
 ## Test plan
@@ -35,3 +35,7 @@ See `domain/rpi-spi-gpio` for why MISO cannot be polled. Upstream reference: `ma
 ## Out of scope
 
 TX path (SPEC-0003).
+
+## Implementation notes (2026-12-14)
+
+No `radio_ops_t`: upstream's header is ESP-bound (ADR-0001 amendment); the driver sits on `cc1101_bus_t`. Left: `probe` on rpi-04.

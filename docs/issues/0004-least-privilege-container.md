@@ -2,7 +2,7 @@
 id: ISSUE-0004
 type: issue
 title: Least-privilege container
-status: ready
+status: in-progress
 spec: SPEC-0001
 group: readiness
 labels: [security, deployment]
@@ -19,8 +19,8 @@ Run the Gateway service as a non-root user with only the devices it needs. Part 
 
 ## Acceptance criteria
 
-- [ ] Container user is non-root, member of the `spi` and `gpio` groups via `group_add`.
-- [ ] No `privileged: true`; `read_only: true` root fs with one writable volume for state; `cap_drop: [ALL]`.
+- [x] Container user is non-root, member of the `spi` and `gpio` groups via `group_add`.
+- [x] No `privileged: true`; `read_only: true` root fs with one writable volume for state; `cap_drop: [ALL]`.
 - [ ] Service still controls a blind and receives the weather station.
 
 ## Test plan
@@ -34,3 +34,7 @@ Device group IDs differ between host and image: pass numeric GIDs.
 ## Out of scope
 
 Anything not listed in the acceptance criteria.
+
+## Implementation notes (2026-12-14)
+
+Left: confirm on rpi-04 that the service works under these limits.

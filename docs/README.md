@@ -42,27 +42,27 @@ Project documentation for the Linux port fork. The Docusaurus site for upstream'
 
 | id | title | status |
 |---|---|---|
-| [SPEC-0001](specs/0001-production-readiness-baseline.md) | Production readiness baseline | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0001](issues/0001-sbom-and-dependency-audit.md) | Dependency audit and SBOM for the port and its image | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0002](issues/0002-config-and-secrets-outside-repo.md) | MQTT credentials and config outside the repo and image | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0003](issues/0003-deploy-to-rpi-04-with-rollback.md) | Deploy to rpi-04 with rollback | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0004](issues/0004-least-privilege-container.md) | Least-privilege container | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0005](issues/0005-signed-release-image-and-artifacts.md) | Signed release image and artifacts | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0006](issues/0006-durable-state-channels-and-rolling-counters.md) | Durable state: channels and rolling counters | ready |
+| [SPEC-0001](specs/0001-production-readiness-baseline.md) | Production readiness baseline | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0001](issues/0001-sbom-and-dependency-audit.md) | Dependency audit and SBOM for the port and its image | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0002](issues/0002-config-and-secrets-outside-repo.md) | MQTT credentials and config outside the repo and image | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0003](issues/0003-deploy-to-rpi-04-with-rollback.md) | Deploy to rpi-04 with rollback | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0004](issues/0004-least-privilege-container.md) | Least-privilege container | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0005](issues/0005-signed-release-image-and-artifacts.md) | Signed release image and artifacts | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0006](issues/0006-durable-state-channels-and-rolling-counters.md) | Durable state: channels and rolling counters | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0007](issues/0007-github-fork-and-repository-settings.md) | GitHub fork and repository settings | ready |
-| [SPEC-0002](specs/0002-gateway-core-and-bresser.md) | Gateway service core and Bresser weather station (v0.1.0) | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0008](issues/0008-linux-build-skeleton-with-config-loading.md) | Linux build skeleton with config loading | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0009](issues/0009-cc1101-driver-over-spidev-and-libgpiod.md) | CC1101 driver over spidev and libgpiod | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0010](issues/0010-event-loop-and-raw-packet-sniffing.md) | Event loop and raw packet sniffing | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0011](issues/0011-bresser-7-in-1-decoder-with-id-filter.md) | Bresser 7-in-1 decoder with ID filter | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0012](issues/0012-mqtt-bridge-and-weather-discovery.md) | MQTT bridge and Home Assistant discovery for weather | ready |
+| [SPEC-0002](specs/0002-gateway-core-and-bresser.md) | Gateway service core and Bresser weather station (v0.1.0) | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0008](issues/done-0008-linux-build-skeleton-with-config-loading.md) | Linux build skeleton with config loading | done |
+| &nbsp;&nbsp;↳ [ISSUE-0009](issues/0009-cc1101-driver-over-spidev-and-libgpiod.md) | CC1101 driver over spidev and libgpiod | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0010](issues/0010-event-loop-and-raw-packet-sniffing.md) | Event loop and raw packet sniffing | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0011](issues/0011-bresser-7-in-1-decoder-with-id-filter.md) | Bresser 7-in-1 decoder with ID filter | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0012](issues/0012-mqtt-bridge-and-weather-discovery.md) | MQTT bridge and Home Assistant discovery for weather | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0013](issues/0013-field-test-and-release-v0-1-0.md) | v0.1.0 field test on rpi-04 and release | ready |
-| [SPEC-0003](specs/0003-cosmo-blinds-control.md) | COSMO roller blinds control (v0.2.0) | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0014](issues/0014-cosmo-receive-and-sniff.md) | COSMO receive and sniff | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0015](issues/0015-channel-model-from-config-with-durable-state.md) | Channel model from config with durable state | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0016](issues/0016-cosmo-transmit-cli-send-and-pairing.md) | COSMO transmit, CLI send and pairing | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0017](issues/0017-feedback-position-polling-and-external-remotes.md) | Feedback, position polling and external remotes | ready |
-| &nbsp;&nbsp;↳ [ISSUE-0018](issues/0018-mqtt-cover-entities-for-blinds.md) | MQTT cover entities for blinds | ready |
+| [SPEC-0003](specs/0003-cosmo-blinds-control.md) | COSMO roller blinds control (v0.2.0) | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0014](issues/0014-cosmo-receive-and-sniff.md) | COSMO receive and sniff | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0015](issues/0015-channel-model-from-config-with-durable-state.md) | Channel model from config with durable state | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0016](issues/0016-cosmo-transmit-cli-send-and-pairing.md) | COSMO transmit, CLI send and pairing | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0017](issues/done-0017-feedback-position-polling-and-external-remotes.md) | Feedback, position polling and external remotes | done |
+| &nbsp;&nbsp;↳ [ISSUE-0018](issues/0018-mqtt-cover-entities-for-blinds.md) | MQTT cover entities for blinds | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0019](issues/0019-field-test-and-rollout-v0-2-0.md) | v0.2.0 field test and rollout to all blinds | ready |
 
 ---

@@ -15,17 +15,20 @@ concurrency:
   group: linux-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/unigtw
+
 jobs:
   lint:
     runs-on: ubuntu-24.04
+    container: debian:trixie-slim # same clang-format as local formatting
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: clang-format (linux/)
+      - name: clang-format (linux/, vendored code excluded)
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format
-          files=$(find linux -name '*.[ch]' -not -path 'linux/build/*')
-          if [ -z "$files" ]; then echo "no C sources in linux/ yet"; exit 0; fi
-          clang-format --style=file:linux/.clang-format --dry-run -Werror $files
+          apt-get update && apt-get install -y --no-install-recommends clang-format
+          find linux/src linux/test linux/compat -name '*.[ch]' -print0 \
+            | xargs -0 clang-format --style=file:linux/.clang-format --dry-run -Werror
 
   test:
     runs-on: ubuntu-24.04
@@ -36,26 +39,76 @@ jobs:
           cmake -S components/cosmo/test -B components/cosmo/test/build
           cmake --build components/cosmo/test/build
           ctest --test-dir components/cosmo/test/build --output-on-failure
+      - name: Linux port build + unit tests (+ ASan/UBSan), in the image's build stage
+        run: docker build -f linux/Dockerfile --target test .
 
-  build:
-    runs-on: ubuntu-24.04
+  # Native arm64 build for rpi-04 (no QEMU). Pushes only on v* tags.
+  image:
+    needs: [lint, test]
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless cosign
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build Linux port
-        if: hashFiles('linux/CMakeLists.txt') != ''
+      - name: Tag must match linux/VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "${GITHUB_REF_NAME#v}" = "$(cat linux/VERSION)"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: linux/Dockerfile
+          platforms: linux/arm64
+          load: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: ${{ startsWith(github.ref, 'refs/tags/v') && 'mode=max' || 'false' }}
+          sbom: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      - name: SBOM (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          format: cyclonedx-json
+          output-file: unigtw-sbom.cdx.json
+      - name: Vulnerability scan (fails on fixable critical)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          sbom: unigtw-sbom.cdx.json
+          severity-cutoff: critical
+          only-fixed: true
+          fail-build: true
+          output-format: table
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Sign image and attach SBOM (keyless)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends libgpiod-dev libmosquitto-dev
-          cmake -S linux -B linux/build -DCMAKE_BUILD_TYPE=Release
-          cmake --build linux/build
-          ctest --test-dir linux/build --output-on-failure
-      # Cross build for rpi-04 (linux/arm64) via Docker buildx: ISSUE-0003.
-
-  dependency-audit:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Placeholder
-        run: echo "Dependency audit of the port and its image is ISSUE-0001 (no third-party deps vendored yet)."
+          cosign sign --yes "${IMAGE}@${DIGEST}"
+          cosign attest --yes --type cyclonedx --predicate unigtw-sbom.cdx.json "${IMAGE}@${DIGEST}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: unigtw-sbom.cdx.json
 
   secret-scan:
     runs-on: ubuntu-24.04
@@ -66,7 +119,3 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # sbom:     ISSUE-0001  SBOM (CycloneDX) for the port and its container image
-  # sign:     ISSUE-0005  sign release image and artifacts on v* tags
-  # deploy:   ISSUE-0003  publish arm64 image; rpi-04 pulls a pinned tag

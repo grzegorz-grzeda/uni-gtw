@@ -2,7 +2,7 @@
 id: SPEC-0002
 type: spec
 title: Gateway service core and Bresser weather station (v0.1.0)
-status: ready
+status: in-progress
 group: bresser
 labels: [linux-port]
 related: [arch/linux-port, domain/bresser-7in1, domain/rpi-spi-gpio, ADR-0001, ADR-0003]
@@ -33,7 +33,7 @@ The owner's weather station has no working receiver, and the CC1101-on-Linux sta
 
 ## Decisions
 
-- Adapt upstream, shared `components/cosmo` and `main/radio_ops.h` (grill Q1, ADR-0001).
+- Adapt upstream, shared `components/cosmo`; own radio seam `cc1101_bus_t` because `main/radio_ops.h` is ESP-bound (grill Q1, ADR-0001 amendment).
 - Single-threaded epoll loop (Q2); libmosquitto in the loop (Q11).
 - TOML config read-only, JSON state (Q4, ADR-0003); tomlc17 vendored (Q20); cJSON (Q21).
 - Decoder ported from rtl_433, radio parameters from BresserWeatherSensorReceiver (Q8).

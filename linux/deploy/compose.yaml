@@ -1,0 +1,35 @@
+# rpi-04: unigtw gateway. Pin the image to a released version (rollback =
+# set the previous tag and `docker compose up -d`). See docs/agents/development.md.
+services:
+  unigtw:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/unigtw:${UNIGTW_VERSION:?set UNIGTW_VERSION}
+    container_name: unigtw
+    restart: unless-stopped
+    command: ["run"]
+    devices:
+      - /dev/spidev0.0:/dev/spidev0.0   # CC1101 #1, COSMO
+      - /dev/spidev0.1:/dev/spidev0.1   # CC1101 #2, Bresser
+      - /dev/gpiochip0:/dev/gpiochip0   # GDO0 lines 25 and 24
+    group_add:
+      - "${SPI_GID:?getent group spi}"
+      - "${GPIO_GID:?getent group gpio}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /run/unigtw:uid=10001,gid=10001,mode=0700
+    volumes:
+      - ./config.toml:/etc/unigtw/config.toml:ro
+      - unigtw-state:/var/lib/unigtw
+    secrets:
+      - unigtw_mqtt_password
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+secrets:
+  unigtw_mqtt_password:
+    file: ./mqtt_password   # not in git; sudo chown 10001 mqtt_password && chmod 400
+
+volumes:
+  unigtw-state:
