@@ -66,4 +66,4 @@ State restore (after losing the volume): stop the service, copy the backup to th
 - Commit straight to `main`, Conventional Commits, no AI attribution lines.
 - Pull upstream fixes: `git fetch upstream && git merge upstream/master`. Keep upstream files unchanged where possible so merges stay clean; port code lives in `linux/`.
 - Tags for the port: `vMAJOR.MINOR.PATCH` matching `linux/VERSION`. Upstream's bare `X.Y.Z` tags belong to the ESP32 firmware.
-- Push only when the owner asks. Remote `origin` (owner's GitHub fork) does not exist yet.
+- Push only when the owner asks. Remote `origin` is the owner's fork `grzegorz-grzeda/uni-gtw` (default branch `main`).

@@ -2,7 +2,7 @@
 id: ISSUE-0007
 type: issue
 title: GitHub fork and repository settings
-status: ready
+status: in-progress
 spec: SPEC-0001
 group: readiness
 labels: [repo, security]
@@ -18,9 +18,9 @@ Create the owner's public GitHub fork as `origin` and turn on the settings the b
 
 ## Acceptance criteria
 
-- [ ] Fork exists; `origin` points to it; `main` pushed with tags `v*` only (upstream tags not pushed unless wanted).
-- [ ] Private vulnerability reporting enabled (SECURITY.md relies on it); Dependabot alerts on.
-- [ ] Default workflow token permissions set to read-only.
+- [x] Fork exists; `origin` points to it; `main` pushed with tags `v*` only (upstream tags not pushed unless wanted).
+- [x] Private vulnerability reporting enabled (SECURITY.md relies on it); Dependabot alerts on.
+- [x] Default workflow token permissions set to read-only.
 - [ ] CI `linux` workflow green on `main`.
 
 ## Test plan
@@ -34,3 +34,7 @@ Owner action: pushing and creating the fork happen only on the owner's request. 
 ## Out of scope
 
 Anything not listed in the acceptance criteria.
+
+## Progress (2026-12-14)
+
+Fork `grzegorz-grzeda/uni-gtw` created; default branch set to `main` (upstream's `master` stays as the fork's mirror branch); `origin` added and `main` pushed, no upstream tags. Actions enabled (forks start with workflows off), private vulnerability reporting and Dependabot alerts on, default token read-only. Left: first green `linux` run.
