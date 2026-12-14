@@ -11,7 +11,7 @@ source: bootstrap stack scout 2026-12-14
 
 # Development guide
 
-How to build, test and change this repo. The Linux port in `linux/` does not exist yet; its commands land here once the port spec exists (next /grill).
+How to build, test and change this repo. The Linux port in `linux/` does not exist yet; ISSUE-0008 creates it and must add its build/test/run commands here. Design: `arch/linux-port`.
 
 ## Commands
 
@@ -19,6 +19,11 @@ How to build, test and change this repo. The Linux port in `linux/` does not exi
 - Host compile check: `gcc -std=c11 -Wall -Wextra -DHOST_TEST -Icomponents/cosmo/include -c components/cosmo/cosmo.c`.
 - Lint (port code): `clang-format --dry-run -Werror` with `linux/.clang-format` (LLVM style, matches upstream's 2-space C).
 - Upstream ESP32 firmware: `idf.py --preset esp32 build` (ESP-IDF 6.0.1, not installed on the workstation). Web UI: `cd main/web && pnpm run check`.
+
+## Port dependencies (Debian trixie)
+
+- `libgpiod-dev` 2.x (v2 API only), `libmosquitto-dev`, `libcjson-dev`, `pkg-config`, `cmake`; tomlc17 vendored in `linux/third_party/`. See `domain/rpi-spi-gpio`.
+- Licence notices: rtl_433-derived decoder (GPL-2.0-or-later), tomlc17 (MIT).
 
 ## Seams
 
@@ -32,7 +37,10 @@ How to build, test and change this repo. The Linux port in `linux/` does not exi
 - KeeLoq block is little-endian (`data[0]` is the LSB).
 - CC1101 appends 2 status bytes (RSSI, LQI) after each 9-byte packet.
 - Frequency: docs say 868.2 MHz for COSMO 2WAY; `main/cc1101.c` sets base ~868.15 MHz with channels 0/1. Verify on hardware.
-- Rolling counters must survive restarts, or motors reject commands.
+- Rolling counters must survive restarts, or motors reject commands (ADR-0003, ISSUE-0006).
+- On the Pi, spidev drives CS itself: the upstream `wait_miso` CHIP_RDY trick cannot work; use delay + status polling.
+- One process owns the radios; CLI subcommands that send (`send`, `pair`) talk to the running daemon, never open spidev themselves.
+- Adapted files start with a provenance header: upstream path and commit (ADR-0001).
 - Submodules (`components/esp_littlefs`, `libs/json-gen-c`) are only needed for the ESP32 build.
 
 ## Git workflow in practice

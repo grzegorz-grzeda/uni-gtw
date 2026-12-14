@@ -19,10 +19,16 @@
 
 ## Weather station
 
+**Sensor ID**: The 16-bit identity a Bresser sensor sends; may change after a battery swap.
+
 **Bresser 7-in-1**: The owner's outdoor weather sensor (temperature, humidity, wind, rain, light, UV), transmitting on ~868.3 MHz.
 
 ## Deployment
 
 **Gateway service**: The Linux port's process on rpi-04 that drives both radios and bridges to MQTT. _Avoid_: "GTW" (that is Mobilus' own hub, the Cosmo GTW).
 **Upstream**: alufers/uni-gtw, the ESP32 firmware this repo forks.
+**Config file**: The owner-written TOML file describing radios, channels, sensor IDs and MQTT settings; the service only reads it.
+**State file**: The service-written JSON file with rolling counters and last known channel state.
+**Counter jump**: Advancing every rolling counter by a fixed amount after restoring state from a backup, to skip values possibly used since.
+**Sniff mode**: Running the gateway to print every received packet, to learn remote serials and sensor IDs.
 **Discovery**: Home Assistant MQTT discovery messages that create entities automatically.

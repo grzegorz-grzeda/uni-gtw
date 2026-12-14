@@ -10,6 +10,28 @@ Project documentation for the Linux port fork. The Docusaurus site for upstream'
 | [topic/history](topics/history.md) | Project history | ready |
 | [topic/product](topics/product.md) | Product | ready |
 
+## Architecture
+
+| id | title | status |
+|---|---|---|
+| [arch/linux-port](architecture/linux-port.md) | Linux port architecture | ready |
+
+## ADRs
+
+| id | title | status |
+|---|---|---|
+| [ADR-0001](architecture/adr/0001-adapt-upstream-logic-not-shim-esp.md) | Adapt upstream channel and MQTT logic instead of emulating ESP-IDF | ready |
+| [ADR-0002](architecture/adr/0002-unique-id-from-serial.md) | Home Assistant unique_id derived from the channel serial | ready |
+| [ADR-0003](architecture/adr/0003-read-only-config-separate-state.md) | Read-only TOML config, separate JSON state file | ready |
+
+## Domain
+
+| id | title | status |
+|---|---|---|
+| [domain/bresser-7in1](domain/bresser-7in1.md) | Bresser 7-in-1 weather sensor radio | ready |
+| [domain/cosmo-radio](domain/cosmo-radio.md) | Mobilus COSMO radio protocol | ready |
+| [domain/rpi-spi-gpio](domain/rpi-spi-gpio.md) | Raspberry Pi SPI, GPIO and Debian trixie libraries | ready |
+
 ## Agent guides
 
 | id | title | status |
@@ -28,10 +50,25 @@ Project documentation for the Linux port fork. The Docusaurus site for upstream'
 | &nbsp;&nbsp;↳ [ISSUE-0005](issues/0005-signed-release-image-and-artifacts.md) | Signed release image and artifacts | ready |
 | &nbsp;&nbsp;↳ [ISSUE-0006](issues/0006-durable-state-channels-and-rolling-counters.md) | Durable state: channels and rolling counters | ready |
 | &nbsp;&nbsp;↳ [ISSUE-0007](issues/0007-github-fork-and-repository-settings.md) | GitHub fork and repository settings | ready |
+| [SPEC-0002](specs/0002-gateway-core-and-bresser.md) | Gateway service core and Bresser weather station (v0.1.0) | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0008](issues/0008-linux-build-skeleton-with-config-loading.md) | Linux build skeleton with config loading | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0009](issues/0009-cc1101-driver-over-spidev-and-libgpiod.md) | CC1101 driver over spidev and libgpiod | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0010](issues/0010-event-loop-and-raw-packet-sniffing.md) | Event loop and raw packet sniffing | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0011](issues/0011-bresser-7-in-1-decoder-with-id-filter.md) | Bresser 7-in-1 decoder with ID filter | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0012](issues/0012-mqtt-bridge-and-weather-discovery.md) | MQTT bridge and Home Assistant discovery for weather | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0013](issues/0013-field-test-and-release-v0-1-0.md) | v0.1.0 field test on rpi-04 and release | ready |
+| [SPEC-0003](specs/0003-cosmo-blinds-control.md) | COSMO roller blinds control (v0.2.0) | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0014](issues/0014-cosmo-receive-and-sniff.md) | COSMO receive and sniff | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0015](issues/0015-channel-model-from-config-with-durable-state.md) | Channel model from config with durable state | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0016](issues/0016-cosmo-transmit-cli-send-and-pairing.md) | COSMO transmit, CLI send and pairing | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0017](issues/0017-feedback-position-polling-and-external-remotes.md) | Feedback, position polling and external remotes | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0018](issues/0018-mqtt-cover-entities-for-blinds.md) | MQTT cover entities for blinds | ready |
+| &nbsp;&nbsp;↳ [ISSUE-0019](issues/0019-field-test-and-rollout-v0-2-0.md) | v0.2.0 field test and rollout to all blinds | ready |
 
 ---
 
 ## Docusaurus site (upstream)
+
 This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
 
 ## Installation

@@ -31,7 +31,7 @@ This repo is a fork of [alufers/uni-gtw](https://github.com/alufers/uni-gtw) (ES
 - Not ported: Wi-Fi manager, web UI/server, OTA, Prometheus, status LED, SX1262.
 - Radio facts (from `main/cc1101.c`, `docs/docs/internals/the_cosmo_protocol.md`): 2-FSK ~2.4 kBaud, deviation ~50 kHz, sync 0x2DD4, 9-byte fixed packets without CRC, TX repeats every 400 ms. Nothing needs sub-millisecond timing.
 
-Project docs: [docs/README.md](docs/README.md) (index). The Docusaurus site under `docs/` (content in `docs/docs/`) is upstream's user documentation for the ESP32 firmware.
+Full design: `docs/architecture/linux-port.md` (arch/linux-port), ADR-0001…0003. Project docs: [docs/README.md](docs/README.md) (index). The Docusaurus site under `docs/` (content in `docs/docs/`) is upstream's user documentation for the ESP32 firmware.
 
 ---
 

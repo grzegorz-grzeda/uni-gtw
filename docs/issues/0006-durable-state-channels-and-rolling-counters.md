@@ -6,6 +6,7 @@ status: ready
 spec: SPEC-0001
 group: readiness
 labels: [reliability, storage]
+related: [ADR-0003]
 release: 0.1.0
 created: 2026-12-14
 updated: 2026-12-14
@@ -18,7 +19,7 @@ Persist channels and rolling counters so a restart, power loss or redeploy never
 
 ## Acceptance criteria
 
-- [ ] State writes are atomic (write temp, fsync, rename) and happen before each TX.
+- [ ] State (JSON, cJSON) writes are atomic (write temp, fsync, rename) and happen before each TX (grill Q5).
 - [ ] On load, a corrupt file is detected and the last good copy is used.
 - [ ] State is in a volume and included in a backup to pc-01, with the restore procedure documented.
 
@@ -28,7 +29,7 @@ Unit tests: round trip, torn write, corrupt file. Manual: pull the plug mid-oper
 
 ## Notes for the agent
 
-Storage format is part of the SemVer contract. Consider leaving a counter gap (e.g. +16) after load in case the last write was lost.
+Storage format is part of the SemVer contract. Counter jump +N happens only when state is restored from a backup (CLI `unigtw state restore`), never on a normal load (grill Q5). N is an open question: measure the motor's acceptance window.
 
 ## Out of scope
 

@@ -28,7 +28,7 @@ Run the jobs on a branch push with a known-vulnerable base image to see the audi
 
 ## Notes for the agent
 
-Edit `.github/workflows/linux.yml`. Needs the Dockerfile from ISSUE-0003. Pin every new action by SHA.
+The SBOM must include the vendored tomlc17 (version and licence) and the Debian runtime packages. Edit `.github/workflows/linux.yml`. Needs the Dockerfile from ISSUE-0003. Pin every new action by SHA.
 
 ## Out of scope
 

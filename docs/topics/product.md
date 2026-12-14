@@ -4,6 +4,7 @@ type: topic
 title: Product
 status: ready
 group: product
+related: [SPEC-0002, SPEC-0003, arch/linux-port]
 created: 2026-12-14
 updated: 2026-12-14
 source: bootstrap mini grill 2026-12-14 Q1-Q10
@@ -42,3 +43,11 @@ Internal / hobby. The KeeLoq key for COSMO is a constant in upstream code and th
 | Q10 GitHub | fork on the owner's GitHub account (public, GPL); push only when the owner asks |
 
 Earlier decisions (before bootstrap, 2026-12-14): language C for maximum reuse of upstream code; one service drives both radios.
+
+## Releases
+
+- v0.1.0 (SPEC-0002): service core, CC1101 on Linux, Bresser 7-in-1 into HA.
+- v0.2.0 (SPEC-0003): COSMO blinds control.
+- Readiness (SPEC-0001) runs alongside.
+
+Design: `arch/linux-port`; decisions from the 2026-12-14 grill (Q1–Q24) are in SPEC-0002, SPEC-0003 and ADR-0001…0003.

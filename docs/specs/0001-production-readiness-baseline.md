@@ -53,7 +53,7 @@ CI jobs prove the pipeline parts (SBOM present, signature verifies, audit runs).
 
 ## Rollout
 
-Issues in any order, except ISSUE-0007 (GitHub fork) before ISSUE-0001, ISSUE-0005 and the published part of ISSUE-0003.
+ISSUE-0003 is needed by the v0.1.0 release (ISSUE-0013) and ISSUE-0006 by the blinds (ISSUE-0015). Otherwise any order, except ISSUE-0007 (GitHub fork) before ISSUE-0001, ISSUE-0005 and the published part of ISSUE-0003.
 
 ## Acceptance criteria
 
