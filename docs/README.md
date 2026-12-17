@@ -28,7 +28,7 @@ Project documentation for the Linux port fork. The Docusaurus site for upstream'
 
 | id | title | status |
 |---|---|---|
-| [domain/bresser-7in1](domain/bresser-7in1.md) | Bresser 7-in-1 weather sensor radio | ready |
+| [domain/bresser-7in1](domain/bresser-7in1.md) | Bresser weather sensor radio (7-in-1 and 6-in-1) | ready |
 | [domain/cosmo-radio](domain/cosmo-radio.md) | Mobilus COSMO radio protocol | ready |
 | [domain/rpi-spi-gpio](domain/rpi-spi-gpio.md) | Raspberry Pi SPI, GPIO and Debian trixie libraries | ready |
 
@@ -55,6 +55,7 @@ Project documentation for the Linux port fork. The Docusaurus site for upstream'
 | &nbsp;&nbsp;↳ [ISSUE-0009](issues/0009-cc1101-driver-over-spidev-and-libgpiod.md) | CC1101 driver over spidev and libgpiod | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0010](issues/0010-event-loop-and-raw-packet-sniffing.md) | Event loop and raw packet sniffing | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0011](issues/0011-bresser-7-in-1-decoder-with-id-filter.md) | Bresser 7-in-1 decoder with ID filter | in-progress |
+| &nbsp;&nbsp;↳ [ISSUE-0020](issues/done-0020-bresser-6-in-1-decoder.md) | Bresser 6-in-1 decoder and partial-message merge | done |
 | &nbsp;&nbsp;↳ [ISSUE-0012](issues/0012-mqtt-bridge-and-weather-discovery.md) | MQTT bridge and Home Assistant discovery for weather | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0013](issues/0013-field-test-and-release-v0-1-0.md) | v0.1.0 field test on rpi-04 and release | ready |
 | [SPEC-0003](specs/0003-cosmo-blinds-control.md) | COSMO roller blinds control (v0.2.0) | in-progress |

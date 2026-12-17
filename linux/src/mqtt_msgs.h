@@ -27,17 +27,20 @@ void mqtt_channel_topic(char *buf, size_t n, const mqtt_cfg_t *m,
 void mqtt_discovery_topic(char *buf, size_t n, const mqtt_cfg_t *m,
                           const char *object_id);
 void mqtt_channel_object_id(char *buf, size_t n, uint32_t serial);
-void mqtt_bresser_object_id(char *buf, size_t n, uint16_t id);
+void mqtt_bresser_object_id(char *buf, size_t n, uint32_t id);
 
 /* Discovery payloads (malloc'd JSON, free with free()). */
 char *mqtt_discovery_gateway(const mqtt_cfg_t *m, const char *version);
 char *mqtt_discovery_channel(const mqtt_cfg_t *m, const channel_t *ch,
                              const char *version);
-char *mqtt_discovery_bresser(const mqtt_cfg_t *m, uint16_t id,
+/* Entities only for the field groups `b` has (has_* flags), so a 6-in-1
+ * station gets no light/UV entities it cannot fill. */
+char *mqtt_discovery_bresser(const mqtt_cfg_t *m, const bresser_t *b,
                              int expire_after_s, const char *version);
 
 /* State payloads. */
-char *mqtt_bresser_state(const bresser7_t *b, int8_t rssi, long timestamp);
+/* Only the field groups `b` has. */
+char *mqtt_bresser_state(const bresser_t *b, int8_t rssi, long timestamp);
 char *mqtt_gateway_state(const gateway_stats_t *st, const char *version);
 
 /* Commands: OPEN/CLOSE/STOP (also ON/OFF like upstream). 0 or -1. */

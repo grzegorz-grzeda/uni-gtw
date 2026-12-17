@@ -51,7 +51,7 @@ typedef struct {
 } channel_cfg_t;
 
 typedef struct {
-  uint16_t ids[CONFIG_MAX_BRESSER_IDS];
+  uint32_t ids[CONFIG_MAX_BRESSER_IDS]; /* 16-bit 7-in-1, 32-bit 6-in-1 */
   int n_ids;
   int expire_after_s;
 } bresser_cfg_t;

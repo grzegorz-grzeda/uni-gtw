@@ -102,6 +102,15 @@ void test_derive_mqtt_name(void) {
   TEST_ASSERT_EQUAL_STRING("sypialnia__g__ra_2", out);
 }
 
+void test_bresser_ids_32bit(void) {
+  TEST_ASSERT_EQUAL_INT_MESSAGE(
+      0, parse(MIN BRESSER "[bresser]\nids = [0x1234, 0x21103852]\n"), err);
+  TEST_ASSERT_EQUAL_INT(2, cfg.bresser.n_ids);
+  TEST_ASSERT_EQUAL_HEX32(0x21103852, cfg.bresser.ids[1]);
+  TEST_ASSERT_NOT_EQUAL(0,
+                        parse(MIN BRESSER "[bresser]\nids = [0x100000000]\n"));
+}
+
 void test_password_file(void) {
   const char *pf = "/tmp/unigtw_test_pw";
   FILE *f = fopen(pf, "w");
@@ -129,6 +138,7 @@ int main(void) {
   RUN_TEST(test_rejects_duplicate_profile);
   RUN_TEST(test_one_way_channel);
   RUN_TEST(test_derive_mqtt_name);
+  RUN_TEST(test_bresser_ids_32bit);
   RUN_TEST(test_password_file);
   return UNITY_END();
 }

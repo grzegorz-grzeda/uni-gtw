@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-This repo is a fork of [alufers/uni-gtw](https://github.com/alufers/uni-gtw) (ESP32 firmware, GPL-3.0). The fork adds a **Linux port** in `linux/`: a service for Raspberry Pi (`rpi-04`) driving two CC1101 868 MHz radios over spidev + libgpiod. Radio 1 controls Mobilus COSMO roller blinds, radio 2 receives a Bresser 7-in-1 weather station. Both reach Home Assistant over MQTT. The upstream ESP32 code stays untouched so protocol fixes can be merged from `upstream/master`.
+This repo is a fork of [alufers/uni-gtw](https://github.com/alufers/uni-gtw) (ESP32 firmware, GPL-3.0). The fork adds a **Linux port** in `linux/`: a service for Raspberry Pi (`rpi-04`) driving two CC1101 868 MHz radios over spidev + libgpiod. Radio 1 controls Mobilus COSMO roller blinds, radio 2 receives a Bresser weather station (6-in-1 protocol; 7-in-1 also decoded). Both reach Home Assistant over MQTT. The upstream ESP32 code stays untouched so protocol fixes can be merged from `upstream/master`.
 
 ## Project profile
 - Type: iot

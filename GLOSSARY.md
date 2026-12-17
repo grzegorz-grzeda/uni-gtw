@@ -19,9 +19,11 @@
 
 ## Weather station
 
-**Sensor ID**: The 16-bit identity a Bresser sensor sends; may change after a battery swap.
+**Sensor ID**: The identity a Bresser sensor sends (16-bit in the 7-in-1 protocol, 32-bit in the 6-in-1 protocol); may change after a battery swap.
 
-**Bresser 7-in-1**: The owner's outdoor weather sensor (temperature, humidity, wind, rain, light, UV), transmitting on ~868.3 MHz.
+**Bresser 7-in-1**: Bresser outdoor sensor and radio protocol (temperature, humidity, wind, rain, light, UV) on ~868.3 MHz; supported, not the owner's.
+
+**Bresser 6-in-1 protocol**: The radio protocol of the owner's outdoor sensor (sold as a 5-in-1: temperature, humidity, rain, wind): 18-byte messages, 32-bit Sensor ID, alternating temperature/humidity and rain messages every 12 s.
 
 ## Deployment
 

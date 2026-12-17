@@ -33,9 +33,16 @@ enum { TAG_SIGNAL = 1, TAG_CTL, TAG_BRESSER, TAG_COSMO, TAG_MQTT };
 #define UNKNOWN_ID_LOG_S 3600
 
 typedef struct {
-  uint16_t id;
+  uint32_t id;
   time_t logged;
 } unknown_id_t;
+
+/* Last known reading per configured sensor ID (index into cfg->bresser.ids).
+ * 6-in-1 messages carry only part of the fields; merging keeps the rest. */
+typedef struct {
+  bool seen;
+  bresser_t b;
+} bresser_last_t;
 
 typedef struct {
   config_t *cfg;
@@ -51,6 +58,7 @@ typedef struct {
   uint64_t next_tick_ms;
   time_t last_slow, last_stats, republish_at;
   unknown_id_t unknown[16];
+  bresser_last_t last[CONFIG_MAX_BRESSER_IDS];
   bool running;
 } gw_t;
 
@@ -114,6 +122,17 @@ static void clear_renamed(gw_t *g, channel_t *ch) {
   ch->prev_mqtt_name[0] = '\0';
 }
 
+static void publish_bresser_discovery(gw_t *g, const bresser_t *b) {
+  const mqtt_cfg_t *m = &g->cfg->mqtt;
+  char t[200], oid[48];
+  char *p =
+      mqtt_discovery_bresser(m, b, g->cfg->bresser.expire_after_s, g->version);
+  mqtt_bresser_object_id(oid, sizeof(oid), b->id);
+  mqtt_discovery_topic(t, sizeof(t), m, oid);
+  mqtt_client_publish(g->mqtt, t, p, true);
+  free(p);
+}
+
 static void publish_all(gw_t *g) {
   const mqtt_cfg_t *m = &g->cfg->mqtt;
   char t[200], oid[48];
@@ -121,16 +140,12 @@ static void publish_all(gw_t *g) {
   mqtt_discovery_topic(t, sizeof(t), m, "unigtw_gateway");
   mqtt_client_publish(g->mqtt, t, p, true);
   free(p);
+  /* Weather discovery needs the sensor's fields, so it waits for the first
+   * message of each configured ID (on_bresser). */
   if (g->bresser.open)
-    for (int i = 0; i < g->cfg->bresser.n_ids; i++) {
-      uint16_t id = g->cfg->bresser.ids[i];
-      p = mqtt_discovery_bresser(m, id, g->cfg->bresser.expire_after_s,
-                                 g->version);
-      mqtt_bresser_object_id(oid, sizeof(oid), id);
-      mqtt_discovery_topic(t, sizeof(t), m, oid);
-      mqtt_client_publish(g->mqtt, t, p, true);
-      free(p);
-    }
+    for (int i = 0; i < g->cfg->bresser.n_ids; i++)
+      if (g->last[i].seen)
+        publish_bresser_discovery(g, &g->last[i].b);
   for (int i = 0; i < g->ch.n; i++) {
     channel_t *ch = &g->ch.ch[i];
     clear_renamed(g, ch);
@@ -192,14 +207,21 @@ static void process_tx(gw_t *g) {
 
 /* ── radio RX ────────────────────────────────────────────────────────────── */
 
-static bool bresser_id_wanted(gw_t *g, uint16_t id) {
+static int bresser_id_index(gw_t *g, uint32_t id) {
   for (int i = 0; i < g->cfg->bresser.n_ids; i++)
     if (g->cfg->bresser.ids[i] == id)
-      return true;
-  return false;
+      return i;
+  return -1;
 }
 
-static void log_unknown_id(gw_t *g, uint16_t id, const bresser7_t *b) {
+static unsigned bresser_caps(const bresser_t *b) {
+  return (unsigned)b->has_battery | (unsigned)b->has_temp << 1 |
+         (unsigned)b->has_wind << 2 | (unsigned)b->has_rain << 3 |
+         (unsigned)b->has_light << 4 | (unsigned)b->has_uv << 5 |
+         (unsigned)b->protocol << 8;
+}
+
+static void log_unknown_id(gw_t *g, uint32_t id, const bresser_t *b) {
   time_t now = time(NULL);
   unknown_id_t *slot = NULL;
   for (unsigned i = 0; i < 16; i++) {
@@ -216,9 +238,9 @@ static void log_unknown_id(gw_t *g, uint16_t id, const bresser7_t *b) {
     slot = &g->unknown[id % 16];
   slot->id = id;
   slot->logged = now;
-  LOGW("bresser: ignoring sensor ID 0x%04X (%.1f C, %d%%); add it to "
-       "[bresser] ids to use it",
-       id, b->temperature_c, b->humidity);
+  LOGW("bresser: ignoring %d-in-1 sensor ID 0x%04X; add it to [bresser] ids "
+       "to use it",
+       b->protocol, (unsigned)id);
 }
 
 static void on_bresser(gw_t *g) {
@@ -231,27 +253,38 @@ static void on_bresser(gw_t *g) {
     g->stats.rx_errors++;
     return;
   }
-  bresser7_t b;
-  bresser_status_t st = bresser7_decode_packet(buf, g->bresser.dev.pkt_len, &b);
+  bresser_t b;
+  bresser_status_t st = bresser_decode_packet(buf, g->bresser.dev.pkt_len, &b);
   if (st != BRESSER_OK) {
     g->stats.rx_errors++;
     LOGD("bresser: undecodable packet (%d), rssi %d dBm", st, rssi);
     return;
   }
   g->stats.rx_bresser++;
-  if (!bresser_id_wanted(g, b.id)) {
+  int idx = bresser_id_index(g, b.id);
+  if (idx < 0) {
     log_unknown_id(g, b.id, &b);
     return;
   }
+  bresser_last_t *last = &g->last[idx];
+  unsigned caps_before = last->seen ? bresser_caps(&last->b) : 0;
+  if (!last->seen)
+    last->b = b;
+  else
+    bresser_merge(&last->b, &b);
+  last->seen = true;
+  const bresser_t *cur = &last->b;
   LOGD("bresser 0x%04X: %.1f C %d%% wind %.1f/%.1f m/s rain %.1f mm rssi %d",
-       b.id, b.temperature_c, b.humidity, b.wind_avg_ms, b.wind_gust_ms,
-       b.rain_mm, rssi);
+       (unsigned)cur->id, cur->temperature_c, cur->humidity, cur->wind_avg_ms,
+       cur->wind_gust_ms, cur->rain_mm, rssi);
   if (!mqtt_client_connected(g->mqtt))
     return;
+  if (bresser_caps(cur) != caps_before)
+    publish_bresser_discovery(g, cur);
   char t[160], leaf[48];
-  snprintf(leaf, sizeof(leaf), "bresser_%04x/state", (unsigned)b.id);
+  snprintf(leaf, sizeof(leaf), "bresser_%04x/state", (unsigned)cur->id);
   mqtt_topic(t, sizeof(t), &g->cfg->mqtt, leaf);
-  char *p = mqtt_bresser_state(&b, rssi, (long)time(NULL));
+  char *p = mqtt_bresser_state(cur, rssi, (long)time(NULL));
   mqtt_client_publish(g->mqtt, t, p, true);
   free(p);
 }

@@ -92,19 +92,31 @@ static void sniff_bresser(radio_t *r) {
   if (gpio_edge_read(r->edge) <= 0 ||
       cc1101_read_packet(&r->dev, buf, &rssi, &foff))
     return;
-  bresser7_t b;
-  bresser_status_t st = bresser7_decode_packet(buf, r->dev.pkt_len, &b);
+  bresser_t b;
+  bresser_status_t st = bresser_decode_packet(buf, r->dev.pkt_len, &b);
   print_ts();
   printf("bresser rssi=%d foff=%+d raw=", rssi, foff);
   print_hex(buf, r->dev.pkt_len);
-  if (st == BRESSER_OK)
-    printf(" id=0x%04X type=%d temp=%.1fC hum=%d%% wind=%.1f/%.1fm/s "
-           "dir=%d rain=%.1fmm light=%.0flx uv=%.1f bat=%s\n",
-           b.id, b.sensor_type, b.temperature_c, b.humidity, b.wind_avg_ms,
-           b.wind_gust_ms, b.wind_dir_deg, b.rain_mm, b.light_lux, b.uv_index,
-           b.battery_ok ? "ok" : "low");
-  else
+  if (st == BRESSER_OK) {
+    printf(" %d-in-1 id=0x%04X type=%d", b.protocol, (unsigned)b.id,
+           b.sensor_type);
+    if (b.has_temp)
+      printf(" temp=%.1fC hum=%d%%", b.temperature_c, b.humidity);
+    if (b.has_wind)
+      printf(" wind=%.1f/%.1fm/s dir=%d", b.wind_avg_ms, b.wind_gust_ms,
+             b.wind_dir_deg);
+    if (b.has_rain)
+      printf(" rain=%.1fmm", b.rain_mm);
+    if (b.has_light)
+      printf(" light=%.0flx", b.light_lux);
+    if (b.has_uv)
+      printf(" uv=%.1f", b.uv_index);
+    if (b.has_battery)
+      printf(" bat=%s", b.battery_ok ? "ok" : "low");
+    printf("\n");
+  } else {
     printf(" (decode error %d)\n", st);
+  }
   fflush(stdout);
 }
 

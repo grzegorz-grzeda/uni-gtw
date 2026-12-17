@@ -71,7 +71,15 @@ void test_one_way_has_no_set_position(void) {
 }
 
 void test_bresser_discovery(void) {
-  char *s = mqtt_discovery_bresser(&m, 0x1e0f, 300, "0.1.0");
+  bresser_t b = {.id = 0x1e0f,
+                 .protocol = 7,
+                 .has_battery = true,
+                 .has_temp = true,
+                 .has_wind = true,
+                 .has_rain = true,
+                 .has_light = true,
+                 .has_uv = true};
+  char *s = mqtt_discovery_bresser(&m, &b, 300, "0.1.0");
   cJSON *r = cJSON_Parse(s);
   TEST_ASSERT_NOT_NULL(r);
   cJSON *t = cmp(r, "temperature");
@@ -81,17 +89,45 @@ void test_bresser_discovery(void) {
   TEST_ASSERT_EQUAL_INT(300, cJSON_GetObjectItem(t, "expire_after")->valueint);
   TEST_ASSERT_EQUAL_STRING("diagnostic",
                            str(cmp(r, "battery"), "entity_category"));
+  TEST_ASSERT_EQUAL_STRING("7-in-1",
+                           str(cJSON_GetObjectItem(r, "device"), "model"));
+  TEST_ASSERT_NOT_NULL(cmp(r, "illuminance"));
+  cJSON_Delete(r);
+  free(s);
+}
+
+void test_bresser_discovery_6in1_only_seen_fields(void) {
+  bresser_t b = {.id = 0x21103852,
+                 .protocol = 6,
+                 .has_temp = true,
+                 .has_wind = true,
+                 .has_rain = true};
+  char *s = mqtt_discovery_bresser(&m, &b, 300, "0.1.0");
+  cJSON *r = cJSON_Parse(s);
+  TEST_ASSERT_NOT_NULL(r);
+  TEST_ASSERT_EQUAL_STRING("unigtw_bresser_21103852_rain",
+                           str(cmp(r, "rain"), "unique_id"));
+  TEST_ASSERT_EQUAL_STRING("unigtw/bresser_21103852/state",
+                           str(cmp(r, "rain"), "state_topic"));
+  TEST_ASSERT_EQUAL_STRING("6-in-1",
+                           str(cJSON_GetObjectItem(r, "device"), "model"));
+  TEST_ASSERT_NULL(cmp(r, "illuminance"));
+  TEST_ASSERT_NULL(cmp(r, "uv_index"));
+  TEST_ASSERT_NULL(cmp(r, "battery"));
+  TEST_ASSERT_NOT_NULL(cmp(r, "rssi"));
   cJSON_Delete(r);
   free(s);
 }
 
 void test_bresser_state(void) {
-  bresser7_t b = {.id = 0x1e0f,
-                  .temperature_c = -3.25,
-                  .humidity = 80,
-                  .has_wind_light = true,
-                  .wind_avg_ms = 1.04,
-                  .battery_ok = true};
+  bresser_t b = {.id = 0x1e0f,
+                 .has_temp = true,
+                 .temperature_c = -3.25,
+                 .humidity = 80,
+                 .has_wind = true,
+                 .wind_avg_ms = 1.04,
+                 .has_battery = true,
+                 .battery_ok = true};
   char *s = mqtt_bresser_state(&b, -70, 1700000000);
   cJSON *r = cJSON_Parse(s);
   TEST_ASSERT_DOUBLE_WITHIN(
@@ -99,6 +135,8 @@ void test_bresser_state(void) {
   TEST_ASSERT_DOUBLE_WITHIN(1e-9, 1.0,
                             cJSON_GetObjectItem(r, "wind_avg_ms")->valuedouble);
   TEST_ASSERT_TRUE(cJSON_IsTrue(cJSON_GetObjectItem(r, "battery_ok")));
+  TEST_ASSERT_NULL(cJSON_GetObjectItem(r, "rain_mm"));
+  TEST_ASSERT_NULL(cJSON_GetObjectItem(r, "light_lux"));
   cJSON_Delete(r);
   free(s);
 }
@@ -129,6 +167,7 @@ int main(void) {
   RUN_TEST(test_channel_discovery_unique_ids_from_serial);
   RUN_TEST(test_one_way_has_no_set_position);
   RUN_TEST(test_bresser_discovery);
+  RUN_TEST(test_bresser_discovery_6in1_only_seen_fields);
   RUN_TEST(test_bresser_state);
   RUN_TEST(test_cover_commands);
   RUN_TEST(test_positions);

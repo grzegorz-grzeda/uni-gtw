@@ -29,7 +29,7 @@ void mqtt_channel_object_id(char *buf, size_t n, uint32_t serial) {
   snprintf(buf, n, "unigtw_%08x", (unsigned)serial);
 }
 
-void mqtt_bresser_object_id(char *buf, size_t n, uint16_t id) {
+void mqtt_bresser_object_id(char *buf, size_t n, uint32_t id) {
   snprintf(buf, n, "unigtw_bresser_%04x", (unsigned)id);
 }
 
@@ -147,42 +147,48 @@ char *mqtt_discovery_channel(const mqtt_cfg_t *m, const channel_t *ch,
   return finish(root);
 }
 
-char *mqtt_discovery_bresser(const mqtt_cfg_t *m, uint16_t id,
+char *mqtt_discovery_bresser(const mqtt_cfg_t *m, const bresser_t *b,
                              int expire_after_s, const char *version) {
+  uint32_t id = b->id;
   char oid[48], name[48], st[160], leaf[48];
   mqtt_bresser_object_id(oid, sizeof(oid), id);
   snprintf(name, sizeof(name), "Weather station %04X", (unsigned)id);
   snprintf(leaf, sizeof(leaf), "bresser_%04x/state", (unsigned)id);
   mqtt_topic(st, sizeof(st), m, leaf);
-  cJSON *root = base(m, oid, name, "Bresser", "7-in-1", version, true);
+  cJSON *root = base(m, oid, name, "Bresser",
+                     b->protocol == 6 ? "6-in-1" : "7-in-1", version, true);
   struct {
     const char *key, *name, *platform, *dc, *unit, *sc, *tmpl;
     bool diag;
+    bool on;
   } f[] = {
       {"temperature", "Temperature", "sensor", "temperature", "°C",
-       "measurement", "{{ value_json.temperature_c }}", false},
+       "measurement", "{{ value_json.temperature_c }}", false, b->has_temp},
       {"humidity", "Humidity", "sensor", "humidity", "%", "measurement",
-       "{{ value_json.humidity }}", false},
+       "{{ value_json.humidity }}", false, b->has_temp},
       {"wind_speed", "Wind speed", "sensor", "wind_speed", "m/s", "measurement",
-       "{{ value_json.wind_avg_ms }}", false},
+       "{{ value_json.wind_avg_ms }}", false, b->has_wind},
       {"wind_gust", "Wind gust", "sensor", "wind_speed", "m/s", "measurement",
-       "{{ value_json.wind_gust_ms }}", false},
+       "{{ value_json.wind_gust_ms }}", false, b->has_wind},
       {"wind_direction", "Wind direction", "sensor", "wind_direction", "°",
-       "measurement_angle", "{{ value_json.wind_dir_deg }}", false},
+       "measurement_angle", "{{ value_json.wind_dir_deg }}", false,
+       b->has_wind},
       {"rain", "Rain", "sensor", "precipitation", "mm", "total_increasing",
-       "{{ value_json.rain_mm }}", false},
+       "{{ value_json.rain_mm }}", false, b->has_rain},
       {"illuminance", "Illuminance", "sensor", "illuminance", "lx",
-       "measurement", "{{ value_json.light_lux }}", false},
+       "measurement", "{{ value_json.light_lux }}", false, b->has_light},
       {"uv_index", "UV index", "sensor", NULL, "UV index", "measurement",
-       "{{ value_json.uv_index }}", false},
+       "{{ value_json.uv_index }}", false, b->has_uv},
       {"battery", "Battery", "binary_sensor", "battery", NULL, NULL,
-       "{{ 'OFF' if value_json.battery_ok else 'ON' }}", true},
+       "{{ 'OFF' if value_json.battery_ok else 'ON' }}", true, b->has_battery},
       {"rssi", "RSSI", "sensor", "signal_strength", "dBm", "measurement",
-       "{{ value_json.rssi }}", true},
+       "{{ value_json.rssi }}", true, true},
       {"last_seen", "Last seen", "sensor", "timestamp", NULL, NULL,
-       "{{ as_datetime(value_json.timestamp) }}", true},
+       "{{ as_datetime(value_json.timestamp) }}", true, true},
   };
   for (unsigned i = 0; i < sizeof(f) / sizeof(f[0]); i++) {
+    if (!f[i].on)
+      continue;
     cJSON *c = component(root, f[i].key, f[i].platform, oid, f[i].name);
     cJSON_AddStringToObject(c, "state_topic", st);
     cJSON_AddStringToObject(c, "value_template", f[i].tmpl);
@@ -205,20 +211,26 @@ static void add_rounded(cJSON *o, const char *k, double v) {
       o, k, (double)(long long)(v * 10.0 + (v < 0 ? -0.5 : 0.5)) / 10.0);
 }
 
-char *mqtt_bresser_state(const bresser7_t *b, int8_t rssi, long timestamp) {
+char *mqtt_bresser_state(const bresser_t *b, int8_t rssi, long timestamp) {
   cJSON *o = cJSON_CreateObject();
   cJSON_AddNumberToObject(o, "id", b->id);
-  add_rounded(o, "temperature_c", b->temperature_c);
-  cJSON_AddNumberToObject(o, "humidity", b->humidity);
-  if (b->has_wind_light) {
+  if (b->has_temp) {
+    add_rounded(o, "temperature_c", b->temperature_c);
+    cJSON_AddNumberToObject(o, "humidity", b->humidity);
+  }
+  if (b->has_wind) {
     add_rounded(o, "wind_avg_ms", b->wind_avg_ms);
     add_rounded(o, "wind_gust_ms", b->wind_gust_ms);
     cJSON_AddNumberToObject(o, "wind_dir_deg", b->wind_dir_deg);
-    cJSON_AddNumberToObject(o, "light_lux", b->light_lux);
-    add_rounded(o, "uv_index", b->uv_index);
   }
-  add_rounded(o, "rain_mm", b->rain_mm);
-  cJSON_AddBoolToObject(o, "battery_ok", b->battery_ok);
+  if (b->has_light)
+    cJSON_AddNumberToObject(o, "light_lux", b->light_lux);
+  if (b->has_uv)
+    add_rounded(o, "uv_index", b->uv_index);
+  if (b->has_rain)
+    add_rounded(o, "rain_mm", b->rain_mm);
+  if (b->has_battery)
+    cJSON_AddBoolToObject(o, "battery_ok", b->battery_ok);
   cJSON_AddBoolToObject(o, "startup", b->startup);
   cJSON_AddNumberToObject(o, "rssi", rssi);
   cJSON_AddNumberToObject(o, "timestamp", (double)timestamp);

@@ -210,9 +210,9 @@ static int parse_bresser(pctx_t *p, toml_datum_t root, bresser_cfg_t *b) {
                   CONFIG_MAX_BRESSER_IDS);
     for (int i = 0; i < ids.u.arr.size; i++) {
       toml_datum_t e = ids.u.arr.elem[i];
-      if (e.type != TOML_INT64 || e.u.int64 < 0 || e.u.int64 > 0xFFFF)
-        return fail(p->err, p->errlen, "[bresser]: ids must be 0..0xFFFF");
-      b->ids[b->n_ids++] = (uint16_t)e.u.int64;
+      if (e.type != TOML_INT64 || e.u.int64 < 0 || e.u.int64 > 0xFFFFFFFFLL)
+        return fail(p->err, p->errlen, "[bresser]: ids must be 0..0xFFFFFFFF");
+      b->ids[b->n_ids++] = (uint32_t)e.u.int64;
     }
   }
   int64_t v;
