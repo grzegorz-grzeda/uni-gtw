@@ -161,6 +161,37 @@ void test_rssi_conversion(void) {
   TEST_ASSERT_EQUAL_INT8(-82, cc1101_rssi_dbm(0xF0)); /* (-16)/2-74 */
 }
 
+void test_freq_word(void) {
+  TEST_ASSERT_EQUAL_HEX32(0x21656A, cc1101_freq_word(868.3));
+  TEST_ASSERT_EQUAL_HEX32(0x2163F0, cc1101_freq_word(868.149902));
+}
+
+void test_profile_freq(void) {
+  TEST_ASSERT_DOUBLE_WITHIN(0.0001, 868.1499,
+                            cc1101_profile_freq_mhz(PROFILE_COSMO));
+  TEST_ASSERT_DOUBLE_WITHIN(0.0001, 868.2999,
+                            cc1101_profile_freq_mhz(PROFILE_BRESSER));
+}
+
+void test_scan_tune(void) {
+  TEST_ASSERT_EQUAL_INT(0, cc1101_init(&dev, &bus, PROFILE_BRESSER, 100.0));
+  int rx_before = fk.strobes[0x34];
+  TEST_ASSERT_EQUAL_INT(0, cc1101_scan_tune(&dev, 868.4));
+  TEST_ASSERT_EQUAL_HEX8(0x21, fk.regs[0x0D]);
+  TEST_ASSERT_EQUAL_HEX8(0x66, fk.regs[0x0E]);
+  TEST_ASSERT_EQUAL_HEX8(0x66, fk.regs[0x0F]);
+  TEST_ASSERT_EQUAL_HEX8(0x00, fk.regs[CC1101_FSCTRL0]); /* absolute */
+  TEST_ASSERT_EQUAL_HEX8(0xC8, fk.regs[0x10]); /* 101.6 kHz BW, DRATE_E kept */
+  TEST_ASSERT_EQUAL_INT(rx_before + 1, fk.strobes[0x34]);
+}
+
+void test_scan_peak_center(void) {
+  const double f[] = {868.300, 868.325, 868.350, 868.375,
+                      868.400, 868.425, 868.450};
+  const double r[] = {-104, -103, -99, -95, -94, -96, -103};
+  TEST_ASSERT_DOUBLE_WITHIN(0.005, 868.4, cc1101_scan_peak_mhz(f, r, 7));
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_probe_ok);
@@ -174,5 +205,9 @@ int main(void) {
   RUN_TEST(test_transmit_uses_channel_and_returns_to_rx0);
   RUN_TEST(test_transmit_timeout);
   RUN_TEST(test_rssi_conversion);
+  RUN_TEST(test_freq_word);
+  RUN_TEST(test_profile_freq);
+  RUN_TEST(test_scan_tune);
+  RUN_TEST(test_scan_peak_center);
   return UNITY_END();
 }

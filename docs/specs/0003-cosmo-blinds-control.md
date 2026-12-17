@@ -65,7 +65,7 @@ Pair one blind first, run a week, then the rest. Tag `v0.2.0` (MINOR: new entiti
 
 ## Acceptance criteria
 
-- [ ] ISSUE-0014 … ISSUE-0019 done.
+- [ ] ISSUE-0014 … ISSUE-0019 and ISSUE-0021 done.
 - [ ] One blind controlled from HA for a week without a lost command caused by counters.
 - [ ] `v0.2.0` tagged, CHANGELOG updated.
 
@@ -73,5 +73,5 @@ Pair one blind first, run a week, then the rest. Tag `v0.2.0` (MINOR: new entiti
 
 - Motors not confirmed as COSMO 2WAY yet (home-network open fact).
 - Counter jump N after restore unknown: measure the motor's acceptance window.
-- Frequency discrepancy (868.15 vs 868.2 MHz); freq_offset may be needed per module.
+- Frequency discrepancy (868.15 vs 868.2 MHz); freq_offset may be needed per module. The Bresser module needed +100 kHz (2026-12-17), so scan every module with `unigtw scan` before pairing (ISSUE-0021).
 - Range from the ground-floor workshop to upstairs blinds unmeasured.

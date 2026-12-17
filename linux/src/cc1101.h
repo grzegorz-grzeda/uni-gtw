@@ -70,3 +70,20 @@ int cc1101_transmit(cc1101_t *dev, const uint8_t *data, uint8_t len,
                     uint8_t channel);
 
 int8_t cc1101_rssi_dbm(uint8_t raw);
+
+/* ── frequency scan (`unigtw scan`) ─────────────────────────────────────────
+ */
+
+#define CC1101_RSSI 0x34
+
+/* FREQ2..0 word for a carrier in MHz (26 MHz crystal). */
+uint32_t cc1101_freq_word(double mhz);
+/* Base frequency of a profile's register table, in MHz. */
+double cc1101_profile_freq_mhz(radio_profile_t profile);
+/* Retune an initialised radio to `mhz` for RSSI measurement: FSCTRL0 = 0
+ * (absolute frequency), RX filter narrowed to 101.6 kHz, back into RX. The
+ * profile is no longer usable for packets afterwards; re-init to receive. */
+int cc1101_scan_tune(cc1101_t *dev, double mhz);
+/* Centre of the strongest signal in a scan: power-weighted mean of the bins
+ * within 3 dB of the maximum. */
+double cc1101_scan_peak_mhz(const double *mhz, const double *rssi_dbm, int n);

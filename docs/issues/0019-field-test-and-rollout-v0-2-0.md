@@ -21,7 +21,7 @@ Pair one blind, run it for a week, then pair the rest and tag v0.2.0. Part of SP
 
 - [ ] Motors confirmed as COSMO 2WAY and counted (closes the home-network open fact).
 - [ ] Checklist: HA control, wall remote reflected, restart mid-repeat, power cut, state restore from backup with counter jump — results recorded.
-- [ ] Range checked for every blind (RSSI in HA); freq_offset tuned if needed.
+- [ ] Range checked for every blind (RSSI in HA); freq_offset tuned with `unigtw scan cosmo` (ISSUE-0021).
 - [ ] Remaining blinds paired; `v0.2.0` tagged; CHANGELOG updated.
 
 ## Test plan

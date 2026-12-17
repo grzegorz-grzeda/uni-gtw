@@ -1,6 +1,7 @@
 /* Adapted from upstream main/cc1101.c (alufers/uni-gtw @ 69295ae). */
 #include "cc1101.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "log.h"
@@ -273,4 +274,57 @@ int cc1101_transmit(cc1101_t *dev, const uint8_t *data, uint8_t len,
     LOGW("cc1101: TX did not finish in time");
   cc1101_enter_rx(dev);
   return rc;
+}
+
+/* ── frequency scan ──────────────────────────────────────────────────────── */
+
+#define XTAL_HZ 26000000.0
+#define REG_FREQ2 0x0D
+#define REG_MDMCFG4 0x10
+#define CHANBW_101K 0xC0 /* CHANBW_E=3, CHANBW_M=0 */
+
+uint32_t cc1101_freq_word(double mhz) {
+  return (uint32_t)(mhz * 1e6 * 65536.0 / XTAL_HZ + 0.5);
+}
+
+double cc1101_profile_freq_mhz(radio_profile_t profile) {
+  uint32_t w = 0;
+  for (const cc1101_reg_t *r = cc1101_profile_regs(profile); r->addr != REG_END;
+       r++)
+    if (r->addr >= REG_FREQ2 && r->addr <= REG_FREQ2 + 2)
+      w |= (uint32_t)r->value << (8 * (REG_FREQ2 + 2 - r->addr));
+  return w * XTAL_HZ / 65536.0 / 1e6;
+}
+
+int cc1101_scan_tune(cc1101_t *dev, double mhz) {
+  uint32_t w = cc1101_freq_word(mhz);
+  uint8_t mdm4 = 0;
+  if (cc1101_strobe(dev, CC1101_SIDLE, NULL) ||
+      cc1101_read_reg(dev, REG_MDMCFG4, &mdm4) ||
+      cc1101_write_reg(dev, REG_MDMCFG4,
+                       (uint8_t)(CHANBW_101K | (mdm4 & 0x0F))) ||
+      cc1101_write_reg(dev, CC1101_FSCTRL0, 0) ||
+      cc1101_write_reg(dev, CC1101_CHANNR, 0) ||
+      cc1101_write_reg(dev, REG_FREQ2, (uint8_t)(w >> 16)) ||
+      cc1101_write_reg(dev, REG_FREQ2 + 1, (uint8_t)(w >> 8)) ||
+      cc1101_write_reg(dev, REG_FREQ2 + 2, (uint8_t)w) ||
+      cc1101_strobe(dev, CC1101_SRX, NULL))
+    return -1;
+  return 0;
+}
+
+double cc1101_scan_peak_mhz(const double *mhz, const double *rssi_dbm, int n) {
+  int best = 0;
+  for (int i = 1; i < n; i++)
+    if (rssi_dbm[i] > rssi_dbm[best])
+      best = i;
+  double wsum = 0, fsum = 0;
+  for (int i = 0; i < n; i++) {
+    if (rssi_dbm[i] < rssi_dbm[best] - 3.0)
+      continue;
+    double w = pow(10.0, rssi_dbm[i] / 10.0);
+    wsum += w;
+    fsum += w * mhz[i];
+  }
+  return fsum / wsum;
 }

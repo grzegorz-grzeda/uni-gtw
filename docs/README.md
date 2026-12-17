@@ -63,6 +63,7 @@ Project documentation for the Linux port fork. The Docusaurus site for upstream'
 | &nbsp;&nbsp;↳ [ISSUE-0015](issues/0015-channel-model-from-config-with-durable-state.md) | Channel model from config with durable state | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0016](issues/0016-cosmo-transmit-cli-send-and-pairing.md) | COSMO transmit, CLI send and pairing | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0017](issues/done-0017-feedback-position-polling-and-external-remotes.md) | Feedback, position polling and external remotes | done |
+| &nbsp;&nbsp;↳ [ISSUE-0021](issues/0021-frequency-scan-for-freq-offset.md) | Frequency scan to tune freq_offset | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0018](issues/0018-mqtt-cover-entities-for-blinds.md) | MQTT cover entities for blinds | in-progress |
 | &nbsp;&nbsp;↳ [ISSUE-0019](issues/0019-field-test-and-rollout-v0-2-0.md) | v0.2.0 field test and rollout to all blinds | ready |
 

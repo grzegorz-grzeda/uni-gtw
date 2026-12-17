@@ -36,6 +36,11 @@ static void usage(FILE *f) {
       "  probe                     check every configured CC1101 answers\n"
       "  sniff [cosmo|bresser]     print received packets (gateway "
       "stopped)\n"
+      "  scan cosmo|bresser [--span kHz] [--step kHz] [--dwell s]\n"
+      "                            RSSI sweep around the profile frequency to "
+      "find\n"
+      "                            freq_offset_khz (radio not used by the "
+      "gateway)\n"
       "  status                    ask the running gateway for status\n"
       "  send <channel> up|down|stop|query|position <0-100>\n"
       "  pair <channel> stop_up|prog [--yes]   pairing (prog asks to confirm)\n"
@@ -208,6 +213,141 @@ static int cmd_probe(const config_t *cfg) {
   return rc;
 }
 
+/* ── scan ────────────────────────────────────────────────────────────────── */
+
+static int parse_num(const char *s, double lo, double hi, double *out) {
+  char *end;
+  double v = strtod(s, &end);
+  if (*s == '\0' || *end != '\0' || v < lo || v > hi)
+    return -1;
+  *out = v;
+  return 0;
+}
+
+#define SCAN_MAX_BINS 81
+
+static int cmd_scan(const config_t *cfg, int nargs, char **args) {
+  if (nargs < 1 || (nargs % 2) != 1) {
+    usage(stderr);
+    return 2;
+  }
+  double span = 300, step = 25, dwell = 13;
+  for (int i = 1; i + 1 < nargs; i += 2) {
+    double *dst = strcmp(args[i], "--span") ? NULL : &span;
+    double lo = 10, hi = 1000;
+    if (!strcmp(args[i], "--step")) {
+      dst = &step;
+      lo = 5;
+      hi = 200;
+    } else if (!strcmp(args[i], "--dwell")) {
+      dst = &dwell;
+      lo = 0.5;
+      hi = 120;
+    }
+    if (!dst || parse_num(args[i + 1], lo, hi, dst)) {
+      fprintf(stderr, "scan: bad option %s %s\n", args[i], args[i + 1]);
+      return 2;
+    }
+  }
+  int n = (int)(2 * span / step) + 1;
+  if (n > SCAN_MAX_BINS) {
+    fprintf(stderr, "scan: too many steps (%d > %d): widen --step\n", n,
+            SCAN_MAX_BINS);
+    return 2;
+  }
+  const radio_cfg_t *rc = NULL;
+  for (int i = 0; i < cfg->n_radios; i++)
+    if (!strcmp(args[0],
+                cfg->radios[i].profile == PROFILE_COSMO ? "cosmo" : "bresser"))
+      rc = &cfg->radios[i];
+  if (!rc) {
+    fprintf(stderr, "scan: no '%s' radio in the config\n", args[0]);
+    return 1;
+  }
+  static radio_t r;
+  if (radio_open(&r, rc)) {
+    fprintf(stderr, "cannot open radio '%s' (is the gateway running?)\n",
+            rc->name);
+    return 1;
+  }
+  signal(SIGINT, on_sig);
+  signal(SIGTERM, on_sig);
+  double base = cc1101_profile_freq_mhz(rc->profile);
+  fprintf(stderr,
+          "scanning %.3f..%.3f MHz in %.0f kHz steps, %.1f s each (profile "
+          "%.4f MHz, configured freq_offset_khz %+.0f); Ctrl-C to stop\n",
+          base - span / 1000, base + span / 1000, step, dwell, base,
+          rc->freq_offset_khz);
+  if (rc->profile == PROFILE_COSMO)
+    fprintf(stderr, "press a Mobilus remote button every second or two "
+                    "during the whole scan\n");
+  double f[SCAN_MAX_BINS], mx[SCAN_MAX_BINS], med[SCAN_MAX_BINS];
+  int done = 0;
+  for (; done < n && !s_stop; done++) {
+    f[done] = base + (-span + done * step) / 1000.0;
+    if (cc1101_scan_tune(&r.dev, f[done])) {
+      fprintf(stderr, "scan: SPI error\n");
+      break;
+    }
+    unsigned hist[141] = {0}, total = 0;
+    int best = -140;
+    struct timespec t0, now, nap = {0, 2000000};
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    do {
+      uint8_t raw;
+      if (cc1101_read_status(&r.dev, CC1101_RSSI, &raw) == 0) {
+        int v = cc1101_rssi_dbm(raw);
+        v = v < -140 ? -140 : v > 0 ? 0 : v;
+        hist[v + 140]++;
+        total++;
+        if (v > best)
+          best = v;
+      }
+      nanosleep(&nap, NULL);
+      clock_gettime(CLOCK_MONOTONIC, &now);
+    } while (!s_stop &&
+             (now.tv_sec - t0.tv_sec) + (now.tv_nsec - t0.tv_nsec) / 1e9 <
+                 dwell);
+    unsigned acc = 0;
+    int m = -140;
+    for (int k = 0; k <= 140; k++) {
+      acc += hist[k];
+      if (acc * 2 >= total) {
+        m = k - 140;
+        break;
+      }
+    }
+    mx[done] = best;
+    med[done] = m;
+    printf("%.3f MHz  max %4d dBm  median %4d dBm  ", f[done], best, m);
+    for (int k = -110; k < best; k += 1)
+      putchar('#');
+    putchar('\n');
+    fflush(stdout);
+  }
+  radio_close(&r);
+  if (done < 3)
+    return 1;
+  double floor_dbm = med[0];
+  for (int i = 1; i < done; i++)
+    if (med[i] < floor_dbm)
+      floor_dbm = med[i];
+  double peak = cc1101_scan_peak_mhz(f, mx, done);
+  double top = mx[0];
+  for (int i = 1; i < done; i++)
+    if (mx[i] > top)
+      top = mx[i];
+  printf("strongest signal ~%.3f MHz, %.0f dB above the floor (%.0f dBm)\n",
+         peak, top - floor_dbm, floor_dbm);
+  if (top - floor_dbm < 6) {
+    printf("no clear signal: make the transmitter send during the scan and "
+           "try again (longer --dwell)\n");
+    return 1;
+  }
+  printf("suggested freq_offset_khz = %.0f\n", (peak - base) * 1000.0);
+  return 0;
+}
+
 /* ── control-socket clients ──────────────────────────────────────────────── */
 
 /* PROG adds/removes the gateway on the motor (see docs): confirm first. */
@@ -369,6 +509,8 @@ int main(int argc, char **argv) {
   }
   if (strcmp(cmd, "probe") == 0 && nargs == 0)
     return cmd_probe(&cfg);
+  if (strcmp(cmd, "scan") == 0)
+    return cmd_scan(&cfg, nargs, args);
   if (strcmp(cmd, "sniff") == 0 && nargs <= 1)
     return cmd_sniff(&cfg, nargs ? args[0] : NULL);
   if ((strcmp(cmd, "send") == 0 || strcmp(cmd, "pair") == 0 ||

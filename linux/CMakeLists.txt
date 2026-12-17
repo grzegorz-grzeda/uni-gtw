@@ -42,7 +42,7 @@ add_library(unigtw_core STATIC
   src/log.c src/config.c src/cc1101.c src/bresser.c src/channel.c
   src/txq.c src/state.c src/mqtt_msgs.c src/ctl_cmd.c src/ctl.c)
 target_include_directories(unigtw_core PUBLIC src compat)
-target_link_libraries(unigtw_core PUBLIC cosmo tomlc17 PkgConfig::CJSON)
+target_link_libraries(unigtw_core PUBLIC cosmo tomlc17 PkgConfig::CJSON m)
 target_compile_options(unigtw_core PRIVATE ${WARN} -Werror)
 
 if(UNIGTW_BUILD_APP)
